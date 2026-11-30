@@ -89,7 +89,7 @@ body{background:radial-gradient(ellipse at 50% 40%,#2a2c33 0,#0b0c10 70%)}
 .row.off{color:#3d5e43}.row.off .map{color:#4f7a56}
 .tag{display:inline-block;font-size:.75em;line-height:1.3;padding:0 .35em;margin-left:.5em;border:1px solid #fc6;color:#fc6;vertical-align:.1em;font-weight:normal;cursor:help;text-shadow:none}
 .grp .empty{padding:.2em .8em .4em;color:#4f8a5a;font-size:.9em}
-.grp.ext .row{grid-template-columns:minmax(0,1fr) 6.4em}.grp.ext .row:hover{background:none}
+.grp.ext .row{grid-template-columns:minmax(0,1fr) 6.4em;height:auto;min-height:3.15em}.grp.ext .a{color:#8fbf96;font-size:.92em;line-height:1.35;text-wrap:pretty}.grp.ext .row:hover{background:none}
 #listnote{color:#6c6;margin:.6em auto;max-width:42em}
 @container (max-width:520px){#card{font-size:11px;padding:10px}.row{grid-template-columns:minmax(0,1fr) 3.6em 3.8em 6.4em;padding:.3em .5em}}
 </style></head>
@@ -188,7 +188,7 @@ function render() {
   const L = $("list");
   if (!L.firstChild) L.innerHTML = FAMILIES.map(([f, name, vers]) => `<section class="grp" data-f="${f}" aria-label="${name} servers"><header><b>${name}</b><span>${vers ? vers + " · " : ""}${CLIENTS[f]} client</span><span class="cnt"></span></header><div class="rows"></div></section>`).join("")
     + `<section class="grp ext" aria-label="xpilot.io"><header><b>xpilot.io</b><span>separate game</span></header>
-      <div class="row"><div class="a">An XPilot-style browser game with its own servers.</div><a class="btn" href="https://xpilot.io/" target="_blank" rel="noopener">Open ↗</a></div></section>`;
+      <div class="row"><div class="a">A separate, modern remake written from scratch in Rust. Smooth 60&nbsp;Hz play, works on phones, but it runs its own servers and can’t join the ones above.</div><a class="btn" href="https://xpilot.io/" target="_blank" rel="noopener">Open ↗</a></div></section>`;
   for (const [f] of FAMILIES) {
     const sec = L.querySelector(`section[data-f="${f}"]`), box = sec.querySelector(".rows");
     const list = known.filter(s => family(s.version) === f);
