@@ -7,7 +7,7 @@ services:
   caddy:
     image: caddy:2.10-alpine
     restart: unless-stopped
-    ports: ["80:80", "443:443", "443:443/udp"]
+    ports: ["80:80", "443:443"]                # (HTTP/3 would also need 443/udp in the firewalls)
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./site:/srv/play:ro                     # filled by ./stage-site.sh
@@ -21,7 +21,7 @@ services:
 
   gateway:                                      # phase 2: Wisp -> real TCP (meta list) / UDP (game)
     build: { context: .., dockerfile: deploy/gateway.Dockerfile }
-    image: xpilot-play-gateway:latest
+    image: xpilot-play-gateway:${GATEWAY_TAG:-latest}
     restart: unless-stopped
     environment:
       STATIC: "0"                               # Caddy serves the files
@@ -31,6 +31,7 @@ services:
       META: ${META:-meta.xpilot.org:4401}
       STATIC_HOSTS: ${STATIC_HOSTS:-}           # e.g. the droplet's own game server if it is not on meta
       MAX_CONN_PER_IP: "4"
+      DNS_OVERRIDE: ${DNS_OVERRIDE:-}           # name=ip,... e.g. reach the local meta without hairpinning
     networks: [front]
     mem_limit: 128m
     cpus: 0.5
@@ -43,7 +44,7 @@ services:
       - ../phase1/broker:/app:ro
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
-      IMAGE: xpilot-browser-web:4.5.5
+      IMAGE: xpilot-play-seat:4.5.5
       NETWORK: xpilot-play_front
       BASE_PATH: /stream/
       MAX_SESSIONS: ${MAX_SESSIONS:-2}          # 1 vCPU / 1 GB droplet: 2 seats (see README)
@@ -55,7 +56,7 @@ services:
 
   web-image:                                    # build-only: the per-player session image
     build: { context: ../phase1, target: web, additional_contexts: { xpsrc: ../src } }
-    image: xpilot-browser-web:4.5.5
+    image: xpilot-play-seat:4.5.5
     profiles: [build]
 
 networks:
