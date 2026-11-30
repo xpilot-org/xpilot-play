@@ -36,7 +36,7 @@ body{background:radial-gradient(ellipse at 50% 40%,#2a2c33 0,#0b0c10 70%)}
 #col{display:flex;flex-direction:column;align-items:stretch;flex:none}
 #below{box-sizing:border-box;height:var(--below);width:0;min-width:100%;padding-top:10px;text-align:center;font:11.5px/1.55 "DejaVu Sans Mono",Menlo,Consolas,monospace;color:#5e8a66;text-wrap:balance}
 #below p{margin:0}#below a{color:#86b38e;text-decoration:none}#below a:hover,#below a:focus-visible{color:#cfc;text-shadow:0 0 .4em #6f66;text-decoration:underline}
-#below span[title]{cursor:help}#below .lbl{font-variant:small-caps;letter-spacing:.08em;color:#7aa882;margin-right:.5em}
+#below span[title]{cursor:help}#below .lbl{text-transform:uppercase;font-size:.85em;letter-spacing:.08em;color:#7aa882;margin-right:.5em}
 #side{width:188px;height:20em;display:flex;flex-direction:column;justify-content:center;flex:none;font:12px/1.5 "DejaVu Sans Mono",Menlo,Consolas,monospace;color:#7d9a84}
 #legend{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:center}
 #legend dt{justify-self:end;min-width:16px;text-align:center;padding:2px 6px;border:1px solid #3c4a40;border-bottom-width:2px;border-radius:3px;background:#121a14;color:#cfe8d2;font-weight:bold}
@@ -52,7 +52,7 @@ body{background:radial-gradient(ellipse at 50% 40%,#2a2c33 0,#0b0c10 70%)}
 #start.gone{display:none}
 #card{box-sizing:border-box;min-height:100%;padding:2.4cqh 3cqw;font:clamp(10px,1.55cqw,15px)/1.3 "DejaVu Sans Mono",Menlo,Consolas,monospace}
 #start h1{margin:0 0 .9em;font-size:1.3em;color:#bfb;letter-spacing:.06em;text-align:center}
-#f{display:flex;flex-wrap:wrap;gap:.6em 1.4em;align-items:center;justify-content:center}
+#f{margin-bottom:1.2em;display:flex;flex-wrap:wrap;gap:.6em 1.4em;align-items:center;justify-content:center}
 .field{display:flex;align-items:center;gap:.6em}.field label{color:#6c6}
 #start input,#start select,#start button{box-sizing:border-box;height:2.3em;font:inherit;margin:0;border-radius:0;text-shadow:inherit}
 #start input{padding:0 .3em;background:#0a1f0e80;color:#cfc;border:0;border-bottom:1px solid #1d4325;outline:none;transition:border-color .15s,background .15s,box-shadow .15s}#start input:focus,#start input:focus-visible{outline:none;border-bottom-color:#8f8;background:#0d2a1399;box-shadow:0 1px 0 #8f8,0 .4em .8em -.4em #6f66}#name{width:11em}
@@ -73,7 +73,7 @@ body{background:radial-gradient(ellipse at 50% 40%,#2a2c33 0,#0b0c10 70%)}
 #list{max-width:42em;margin:0 auto;font-variant-numeric:tabular-nums}
 .grp{margin:0 0 1.6em;background:#06180b99;border-radius:3px;padding-bottom:.35em}
 .grp>header{display:flex;align-items:baseline;gap:.7em;padding:.3em .8em;margin-bottom:.3em;background:#7fdc86;color:#04170a;border-radius:3px 3px 0 0;text-shadow:none}
-.grp>header b{color:#021006;font-size:1.08em;font-variant:small-caps;letter-spacing:.08em}.grp>header span{color:#2d6b37;font-size:.85em}.grp>header .cnt{margin-left:auto}
+.grp>header b{color:#021006;font-size:1em;text-transform:uppercase;letter-spacing:.08em}.grp>header span{color:#2d6b37;font-size:.85em}.grp>header .cnt{margin-left:auto}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 4.5em 4.5em 6.4em;align-items:center;gap:0 .6em;padding:.35em .8em;margin:0 .3em;border-radius:2px}
 .row:nth-of-type(even){background:#ffffff05}.row:hover{background:#0c2a13}
 .row .n{text-align:right;white-space:nowrap}.row .pl{color:#9f9}.row .pg{color:#5fb36a}
@@ -101,7 +101,6 @@ body{background:radial-gradient(ellipse at 50% 40%,#2a2c33 0,#0b0c10 70%)}
 <div id="start" role="region" aria-labelledby="t"><div id="card">
 <h1 id="t">XPilot in your browser</h1>
 <form id="f"><span class="field"><label for="name">Pilot name</label><input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="your pilot name"></span></form>
-<h2>Servers <small id="age"></small> <small id="hid" class="hid" hidden></small></h2>
 <p id="listnote">Loading the server list…</p>
 <div id="list" hidden></div>
 </div></div><div id="bar"><div id="status" aria-live="polite" hidden></div><p id="warn" hidden></p></div></div>
@@ -226,9 +225,6 @@ async function loadServers() {
     $("list").hidden = false;
     $("listnote").hidden = !!servers.length;
     $("listnote").textContent = "No reachable servers right now. Try again in a minute.";
-    $("age").textContent = `${servers.length} online`;
-    $("hid").hidden = !hidden; $("hid").textContent = `· ${hidden} hidden`;
-    $("hid").title = `${hidden} server${hidden > 1 ? "s are" : " is"} on the meta list but did not answer our relay's probe in the last 5 minutes.`;
   } catch (e) {
     if (!known.length) { $("list").hidden = true; $("listnote").hidden = false; }
     $("listnote").textContent = "The server list is unavailable right now. Try again in a minute.";
