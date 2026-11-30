@@ -1,0 +1,22 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /phase2
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /phase1
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /phase2/arm64
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /phase2/clients
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
