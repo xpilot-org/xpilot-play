@@ -11,5 +11,5 @@ chroot $R /usr/lib/xorg/Xorg :0 -nolisten tcp -novtswitch -sharevts -keeptty -no
 i=0; while [ ! -e $R/tmp/.X11-unix/X0 ] && [ $i -lt 150 ]; do sleep 0.2; i=$((i+1)); done
 DISPLAY=:0 chroot $R /usr/bin/xset r off
 JOIN=""; [ -n "$SERVER" ] && JOIN="-join $SERVER"
-setsid sh -c "while true; do HOME=/home/pilot DISPLAY=:0 chroot $R /opt/xpilot/bin/xpilot -name '$NAME' -geometry 1024x768+0+0 $JOIN; sleep 1; done" </dev/null >/xp-client.log 2>&1 &
+setsid sh -c "while true; do HOME=/home/pilot DISPLAY=:0 chroot $R /opt/xpilot/bin/xpilot -name '$NAME' -user '$NAME' -geometry 1024x768+0+0 $JOIN; sleep 1; done" </dev/null >/xp-client.log 2>&1 &
 echo "xpilot started on $DEV"

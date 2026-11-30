@@ -62,11 +62,19 @@ async function prune() {                  // forget sessions whose container is 
 setInterval(() => { const now = Date.now();
   for (const [id, s] of sessions) if (s.ws === 0 && now - s.last > IDLE) stop(id); }, 10000);
 
-const landing = `<!doctype html><meta charset=utf-8><title>Play XPilot</title>
-<body style="background:#000;color:#9cf;font:16px monospace;text-align:center;padding-top:15vh">
-<h1>XPilot 4.5.5 &mdash; play in your browser</h1>
-<form action="new"><input name=name maxlength=14 placeholder="your pilot name" autofocus>
-<button>Launch</button></form><p style="color:#678">Each player gets a private session; it is removed after ${IDLE / 1000}s without a connection.</p>`;
+const head = t => `<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>${t}</title>
+<link rel=icon href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Cpath d='M8 1 14 15 8 11 2 15Z' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E">
+<style>body{background:#000;color:#ddd;font:15px 'Lucida Grande',Verdana,Helvetica,sans-serif;margin:0;padding:10vh 16px}main{max-width:520px;margin:0 auto}
+h1{color:#4c3;font-size:22px}a{color:#4a7dff}input{font:inherit;padding:6px 8px;background:#111;color:#fff;border:1px solid #888}
+button{font:inherit;font-weight:bold;padding:7px 16px;background:#f83820;color:#fff;border:1px solid #fff;cursor:pointer}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}small{color:#999}form{display:flex;flex-wrap:wrap;gap:8px}</style><main>`;
+const foot = `<p><small><a href="/">In-page version</a> (faster, no seat limit) &middot; <a href="https://www.xpilot.org/">xpilot.org</a></small></p></main>`;
+const landing = head('XPilot 4.5.5 - streamed version') + `<h1>XPilot 4.5.5, streamed</h1>
+<p>For browsers that can't run the <a href="/">in-page version</a>: the classic client runs on our server and is streamed to you. Seats are limited (${MAX}); a seat is freed ${IDLE / 1000}s after you close the tab. Needs a keyboard.</p>
+<form action="new"><label for=n hidden>Pilot name</label><input id=n name=name maxlength=14 placeholder="your pilot name" autocomplete=nickname autofocus>
+<button>Launch</button></form>` + foot;
+const full = head('All seats taken - XPilot') + `<h1>All seats are taken</h1><p>All ${MAX} streamed seats are in use. Try again in a minute, or use the <a href="/">in-page version</a>, which has no seat limit.</p>
+<p><a href="./">Try again</a></p>` + foot;
 
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -74,13 +82,13 @@ const server = http.createServer(async (req, res) => {
   if (u.pathname === '/healthz') { res.writeHead(200); return res.end(JSON.stringify({ sessions: sessions.size, max: MAX })); }
   if (u.pathname === '/new') {
     if (sessions.size >= MAX) await prune();
-    if (sessions.size >= MAX) { res.writeHead(503, { 'content-type': 'text/plain' }); return res.end('All seats taken, try again in a minute.'); }
+    if (sessions.size >= MAX) { res.writeHead(503, { 'content-type': 'text/html', 'retry-after': '60' }); return res.end(full); }
     try { const id = await start(clean(u.searchParams.get('name')));
       res.writeHead(302, { location: `s/${id}/play.html?path=${BASE.slice(1)}s/${id}/websockify` }); return res.end();
-    } catch (e) { console.error(e); res.writeHead(500); return res.end('could not start session'); }
+    } catch (e) { console.error(e); res.writeHead(500, { 'content-type': 'text/html' }); return res.end(head('Error - XPilot') + '<h1>Could not start a session</h1><p><a href="./">Try again</a></p>' + foot); }
   }
   const m = u.pathname.match(/^\/s\/([0-9a-f]{12})(\/.*)$/); const s = m && sessions.get(m[1]);
-  if (!s) { res.writeHead(404); return res.end('no such session'); }
+  if (!s) { res.writeHead(404, { 'content-type': 'text/html' }); return res.end(head('Session ended - XPilot') + '<h1>This session has ended</h1><p>Sessions are removed when idle. <a href="' + BASE + '">Start a new one</a>.</p>' + foot); }
   s.last = Date.now();
   const p = http.request({ host: s.ip, port: 6080, path: m[2] + u.search, method: req.method, headers: req.headers },
     r => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });

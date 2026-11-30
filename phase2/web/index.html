@@ -1,42 +1,105 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>XPilot (classic 4.5.5) in your browser</title>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play XPilot 4.5.5 in your browser</title>
+<meta name="description" content="The classic XPilot 4.5.5 client (1991–2010 multiplayer space action), unmodified, running in your browser. Join the public servers on meta.xpilot.org.">
+<meta property="og:title" content="Play XPilot in your browser"><meta property="og:description" content="Classic XPilot 4.5.5, unmodified, running in the page."><meta property="og:url" content="https://play.xpilot.org/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Cpath d='M8 1 14 15 8 11 2 15Z' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E">
 <style>html,body{margin:0;height:100%;background:#000;color:#9cf;font:13px monospace}
 #c{display:block;margin:0 auto;max-width:100vw;max-height:100vh;aspect-ratio:4/3;image-rendering:pixelated;outline:none;cursor:crosshair}
-#log{position:fixed;bottom:0;left:0;right:0;max-height:30%;overflow:auto;background:#000c;white-space:pre-wrap;padding:4px;transition:opacity .6s}
-#log.hide{opacity:0;pointer-events:none}</style></head>
-<body><canvas id="c" width="1024" height="768" tabindex="0"></canvas><div id="log"></div>
+#log{position:fixed;bottom:0;left:0;right:0;max-height:30%;overflow:auto;background:#000c;white-space:pre-wrap;padding:4px;transition:opacity .6s;display:none}
+#log.show{display:block}
+#start{position:fixed;inset:0;overflow:auto;background:#000e;color:#ddd;font:15px 'Lucida Grande',Verdana,Helvetica,sans-serif;display:flex;align-items:flex-start;justify-content:center}
+#start.gone{display:none}
+#card{max-width:560px;margin:8vh 16px 16px;padding:20px 24px;border:1px dashed #4a7dff;background:#000}
+h1{color:#4c3;font-size:22px;margin:0 0 4px}.sub{color:#fa0;font-style:italic;margin:0 0 16px}
+a{color:#4a7dff}label{display:block;margin:12px 0 4px;font-weight:bold}
+#f{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#f label{flex-basis:100%;margin-bottom:0}
+input{font:inherit;padding:6px 8px;width:14em;background:#111;color:#fff;border:1px solid #888}
+button{font:inherit;font-weight:bold;padding:7px 16px;background:#f83820;color:#fff;border:1px solid #fff;cursor:pointer;margin:0}
+button:disabled{background:#555;cursor:wait}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#status{margin:10px 0;color:#9cf;min-height:1.3em}#warn{color:#fa0}#warn:empty{display:none}
+table{border-collapse:collapse;margin:6px 0 10px}td{padding:1px 10px 1px 0}td:first-child{color:#fff;font-weight:bold;white-space:nowrap}
+small{color:#999}#help{position:fixed;top:6px;right:6px;margin:0;padding:3px 9px;opacity:.6}#help:hover{opacity:1}</style></head>
+<body><canvas id="c" width="1024" height="768" tabindex="0" aria-label="XPilot game screen"></canvas><div id="log" role="log"></div>
+<button id="help" title="Controls and help" hidden>?</button>
+<div id="start" role="dialog" aria-labelledby="t"><div id="card">
+<h1 id="t">XPilot 4.5.5 in your browser</h1>
+<p class="sub">The original client, unmodified, running in a tiny Linux inside this page.</p>
+<p id="warn"></p>
+<form id="f"><label for="name">Pilot name</label>
+<input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="pilot"><button id="go" disabled>Launch</button></form>
+<div id="status" aria-live="polite">Loading…</div>
+<p>Then click <b>Internet</b> to see the public servers, and click a server to join.</p>
+<table><tr><td>A / S</td><td>turn left / right</td></tr><tr><td>Shift</td><td>thrust</td></tr><tr><td>Enter</td><td>fire</td></tr>
+<tr><td>Space</td><td>shield</td></tr><tr><td>F</td><td>refuel (near a fuel station)</td></tr><tr><td>M</td><td>send a message</td></tr><tr><td>Quit</td><td>button, top left: leave the server</td></tr></table>
+<p><small>Needs a keyboard. Doesn't load? Try the <a href="/stream/">streamed version</a>. &middot; <a href="https://www.xpilot.org/">xpilot.org</a> &middot; <a href="https://github.com/xpilot-org/xpilot-play">source</a></small></p>
+</div></div>
 <script type="module">
 // Classic XPilot client, unmodified, in Linux-in-wasm (unkernel, pinned in package.json).
 // Guest: unkernel's base system + /xpilot-root.erofs (Xorg fbdev/evdev + xpilot), see image/.
+// Query: ?name=<nick> (implies autostart), ?server=<host> (join directly), ?autostart=1, ?wisp=<url>, ?log=1.
 import { createKernel, wispBackend, openHttpDisk, domCodeToLinux, checkSupport } from "/unkernel/web.mjs";
-const q = new URLSearchParams(location.search);
+const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const SERVER = (q.get("server") || "").replace(/[^A-Za-z0-9.:-]/g, "");    // empty => welcome screen (meta list)
-const NAME = (q.get("name") || "pilot").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 14) || "pilot";
+const clean = s => (s || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 14);
 const WISP = q.get("wisp") || document.querySelector("meta[name=wisp]")?.content || `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/wisp/`;
-const logEl = document.getElementById("log"); const t0 = performance.now();
+const logEl = $("log"), status = $("status"), warn = $("warn"), t0 = performance.now();
+if (q.has("log")) logEl.classList.add("show");
 const log = (...a) => { const s = `[${((performance.now() - t0) / 1000).toFixed(1)}s] ` + a.join(" "); logEl.textContent += s + "\n"; console.log(s); logEl.scrollTop = 1e9; };
-addEventListener("unhandledrejection", e => { log("error:", e.reason?.message || e.reason); e.preventDefault(); });
+const say = (s, isErr) => { status.textContent = s; status.style.color = isErr ? "#f66" : ""; log(s); };
+const fail = s => { say(s, true); logEl.classList.add("show"); };
+addEventListener("unhandledrejection", e => { fail("Error: " + (e.reason?.message || e.reason) + " — reload to retry, or use the streamed version."); e.preventDefault(); });
 addEventListener("error", e => log("error:", e.message));
 window.__ready = false;
+$("name").value = clean(q.get("name")) || clean(localStorage.getItem("xpilot.name")) || "";
+if (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches)
+  warn.textContent = "XPilot is played with a keyboard. On a phone or tablet without one you can look around, but not fly.";
 const sup = await checkSupport();
-if (!sup.ok) { log("This browser can't run it:", sup.problems.join("; "), "— try Chrome/Edge 137+, Firefox 153+ or Safari 27+."); throw new Error("unsupported"); }
-log("booting Linux (unkernel)…");
+if (!sup.ok) {
+  warn.innerHTML = "This browser can't run the in-page client (" + sup.problems.join("; ").replace(/</g, "&lt;") +
+    "). Use Chrome or Edge 137+, Firefox 153+ or Safari 27+, or the <a href='/stream/'>streamed version</a>, which works in any browser.";
+  status.textContent = ""; $("f").hidden = true; throw new Error("unsupported");
+}
+// The relay carries the game traffic; say so early if it is down instead of showing an empty server list later.
+const ws = new WebSocket(WISP); const relayT = setTimeout(() => ws.close(), 8000);
+ws.onopen = () => { clearTimeout(relayT); ws.close(); };
+ws.onerror = ws.onclose = e => { if (e.type === "error" || !e.wasClean && e.code !== 1000 && e.code !== 1005) warn.textContent ||= "The game relay is not reachable right now, so the server list may stay empty. Try again later or use the streamed version."; };
+// Download + boot while the player picks a name.
+let mb = 0; const prog = setInterval(() => { mb = performance.getEntriesByType("resource").reduce((n, r) => n + (r.transferSize || 0), 0) / 1048576;
+  if (!booted) say(`Downloading and starting Linux… ${mb.toFixed(1)} MB`); }, 400);
+let booted = false;
+say("Downloading and starting Linux…");
 const vm = await createKernel({
   disks: [await openHttpDisk("/xpilot-root.erofs")],          // read lazily with Range requests, mounted read-only
   net: wispBackend(WISP),                                       // TCP (meta list) + UDP (game) via our gateway
   display: { width: 1024, height: 768 }, memoryMiB: 256,
 });
-window.vm = vm; log("booted");
-const script = await (await fetch("/start.sh")).text();
-const r = await vm.exec("sh", ["-s", NAME, SERVER], { input: script });   // start.sh detaches; exec returns
-log(r.stdout.trim(), r.stderr.trim());
-// screen: blit the guest framebuffer
-const c = document.getElementById("c"), g = c.getContext("2d"); let frames = 0;
-(function draw() { const f = vm.frame(); if (f) { g.putImageData(new ImageData(f.data, f.width, f.height), 0, 0); frames++; } requestAnimationFrame(draw); })();
+booted = true; clearInterval(prog); window.vm = vm;
+say("Ready. Pick a name and launch."); $("go").disabled = false; $("name").focus();
+const c = $("c"), g = c.getContext("2d"); let frames = 0, drawn = false;
+const launch = async e => {
+  e?.preventDefault(); if ($("go").disabled && e) return; $("go").disabled = true;
+  const NAME = clean($("name").value) || "pilot"; localStorage.setItem("xpilot.name", NAME);
+  say("Starting X and XPilot…");
+  const script = await (await fetch("/start.sh")).text();
+  const r = await vm.exec("sh", ["-s", NAME, SERVER], { input: script });   // start.sh detaches; exec returns
+  log(r.stdout.trim(), r.stderr.trim());
+  (function draw() { const f = vm.frame(); if (f) { g.putImageData(new ImageData(f.data, f.width, f.height), 0, 0); frames++;
+      if (!drawn && f.data.some((v, i) => i % 4 !== 3 && v > 16)) { drawn = true; $("start").classList.add("gone"); $("help").hidden = false; c.focus(); } }
+    requestAnimationFrame(draw); })();
+  setTimeout(() => { if (!drawn) fail("XPilot did not appear on screen. Reload to retry, or use the streamed version."); }, 45000);
+  window.__ready = true; log("ready");
+};
+$("f").addEventListener("submit", launch);
+$("help").addEventListener("click", () => { $("start").classList.remove("gone"); $("f").hidden = true; status.textContent = "Click outside this box or press Esc to go back."; });
+$("start").addEventListener("mousedown", e => { if (drawn && e.target.id === "start") { $("start").classList.add("gone"); c.focus(); } });
 setInterval(() => { window.__fps = frames; frames = 0; }, 1000);
-// keyboard -> guest evdev; drop browser autorepeat; keep game keys away from the browser
+// keyboard -> guest evdev while the game is showing; drop browser autorepeat; keep game keys away from the browser
 const held = new Set();
 for (const type of ["keydown", "keyup"]) addEventListener(type, e => {
+  if (!drawn) return;
+  if (!$("start").classList.contains("gone")) { if (e.code === "Escape" && type === "keydown") { $("start").classList.add("gone"); c.focus(); } return; }
   const k = domCodeToLinux(e.code); if (!k) return; e.preventDefault();
   const down = type === "keydown"; if (down && held.has(k)) return;
   down ? held.add(k) : held.delete(k); vm.evdev.key(k, down);
@@ -49,6 +112,5 @@ c.addEventListener("mousedown", e => { c.focus(); vm.evdev.moveTo(...pos(e)); vm
 c.addEventListener("mouseup", e => vm.evdev.tabletButton(272 + e.button, false));
 c.addEventListener("contextmenu", e => e.preventDefault());
 window.sh = async (cmd) => (await vm.exec("sh", ["-c", cmd])).stdout;
-window.__ready = true; log("ready — click the game; A/S turn, Shift thrust, Enter fire, Space shield, F refuel");
-setTimeout(() => logEl.classList.add("hide"), 15000);
+if (q.has("name") || q.has("autostart")) launch();
 </script></body></html>
