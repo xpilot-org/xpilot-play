@@ -6,7 +6,7 @@
 <meta property="og:title" content="Play XPilot in your browser"><meta property="og:description" content="The XPilot clients, built from source, running in a small Linux in the page. One-click join to the live servers."><meta property="og:url" content="https://play.xpilot.org/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Cpath d='M8 1 14 15 8 11 2 15Z' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E">
 <style>[hidden]{display:none!important}
-:root{--nav:40px;--sp:clamp(6px,1.2vw,16px);--rad:clamp(6px,1vw,14px)/clamp(8px,1.3vw,18px)}
+:root{--nav:40px;--foot:26px;--sp:clamp(6px,1.2vw,16px);--rad:clamp(6px,1vw,14px)/clamp(8px,1.3vw,18px)}
 html,body{margin:0;height:100%;background:#000;color:#9cf;font:13px monospace}
 /* global nav */
 #nav{position:fixed;top:0;left:0;right:0;height:var(--nav);box-sizing:border-box;display:flex;align-items:center;gap:2px;padding:0 14px;z-index:6;
@@ -21,8 +21,8 @@ html,body{margin:0;height:100%;background:#000;color:#9cf;font:13px monospace}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
 /* the monitor. --bx/--by: room the frame and the side panel take around the screen; the canvas is never transformed (stays crisp) */
 body{background:radial-gradient(ellipse at 50% 40%,#2a2c33 0,#0b0c10 70%)}
-#stage{--bx:calc(clamp(44px,9vw,120px) + 250px);--by:clamp(70px,14vh,160px);box-sizing:border-box;height:100%;padding-top:var(--nav);display:flex;align-items:center;justify-content:center;gap:22px;overflow:hidden}
-#c{display:block;width:min(calc(100vw - var(--bx)),calc((100vh - var(--nav) - var(--by)) * 4 / 3));aspect-ratio:4/3;image-rendering:pixelated;outline:none;cursor:crosshair;border-radius:var(--rad);box-shadow:0 0 24px #4a7dff2e}
+#stage{--bx:calc(clamp(44px,9vw,120px) + 250px);--by:clamp(70px,14vh,160px);box-sizing:border-box;height:100%;padding-top:var(--nav);padding-bottom:var(--foot);display:flex;align-items:center;justify-content:center;gap:22px;overflow:hidden}
+#c{display:block;width:min(calc(100vw - var(--bx)),calc((100vh - var(--nav) - var(--foot) - var(--by)) * 4 / 3));aspect-ratio:4/3;image-rendering:pixelated;outline:none;cursor:crosshair;border-radius:var(--rad);box-shadow:0 0 24px #4a7dff2e}
 #screen,#bezel{position:relative}
 #bezel{padding:clamp(12px,2.6vw,34px) clamp(12px,2.6vw,34px) clamp(26px,5vh,58px);border-radius:clamp(10px,1.6vw,22px);
   background:linear-gradient(160deg,#e4dfd2 0,#cfc8b6 45%,#b3ab97 100%);box-shadow:0 20px 50px #000c,inset 0 2px 0 #fff8,inset 0 -3px 6px #0004}
@@ -41,7 +41,14 @@ body{background:radial-gradient(ellipse at 50% 40%,#2a2c33 0,#0b0c10 70%)}
 #legend dd{margin:0;white-space:nowrap}
 body:not(.ingame) #legend,body.ingame #info{display:none}
 @media (max-aspect-ratio:4/3){#stage{flex-direction:column;gap:12px;--bx:clamp(24px,9vw,120px);--by:calc(clamp(70px,14vh,160px) + 120px)}
-  #side{width:auto;max-width:min(92vw,640px);text-align:center}#legend{grid-template-columns:repeat(4,auto auto);gap:5px 8px}#info p{margin:0 0 6px}}
+  #side{width:auto;max-width:min(92vw,640px);height:6.5em;overflow:hidden;text-align:center}#legend{grid-template-columns:repeat(4,auto auto);gap:5px 8px}#info p{margin:0 0 6px}}
+#credits{position:fixed;left:0;right:0;bottom:0;height:var(--foot);box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 10px;z-index:5;
+  font:11px Helvetica,Arial,sans-serif;color:#6b7385;background:#07080bdd;border-top:1px solid #151922;white-space:nowrap;overflow:visible}
+#credits a{color:#8492b3;text-decoration:none}#credits a:hover{color:#cdd6f0;text-decoration:underline}
+#credits summary{cursor:pointer;color:#8492b3;list-style:none}#credits summary::-webkit-details-marker{display:none}#credits summary::after{content:" ▴"}#credits details[open] summary{color:#cdd6f0}
+#credits .full{position:absolute;bottom:calc(var(--foot) + 4px);left:50%;transform:translateX(-50%);width:min(92vw,720px);box-sizing:border-box;padding:10px 14px;white-space:normal;line-height:1.6;
+  color:#aab3c5;background:#0b0d12f7;border:1px solid #23293a;box-shadow:0 8px 30px #000c}
+#credits .short{overflow:hidden;text-overflow:ellipsis}
 #log{position:fixed;bottom:0;left:0;right:0;max-height:30%;overflow:auto;background:#000c;white-space:pre-wrap;padding:4px;display:none;z-index:7}
 #log.show{display:block}
 /* the server list: shown IN the monitor's screen, exactly where the game picture is (phosphor terminal look) */
@@ -53,33 +60,43 @@ body:not(.ingame) #legend,body.ingame #info{display:none}
 #f{display:flex;flex-wrap:wrap;gap:.6em 1.4em;align-items:center;justify-content:center}
 .field{display:flex;align-items:center;gap:.6em}.field label{color:#6c6}
 #start input,#start select,#start button{box-sizing:border-box;height:2.3em;font:inherit;margin:0;border-radius:0;text-shadow:inherit}
-#start input,#start select{padding:0 .6em;background:#000;color:#cfc;border:1px solid #2f6f3a}#name{width:11em}#client{width:11em}
+#start input{padding:0 .3em;background:#0a1f0e80;color:#cfc;border:0;border-bottom:1px solid #1d4325;outline:none;transition:border-color .15s,background .15s,box-shadow .15s}#start input:focus,#start input:focus-visible{outline:none;border-bottom-color:#8f8;background:#0d2a1399;box-shadow:0 1px 0 #8f8,0 .4em .8em -.4em #6f66}#name{width:11em}
 #start select option{background:#000;color:#cfc}
-#start button{font-weight:bold;padding:0 1em;background:transparent;color:#9f9;border:1px solid #4a4;cursor:pointer}
-#start #quick{background:#7e7;color:#021;border-color:#7e7;text-shadow:none}#start #quick:hover{background:#9f9}
-#start button:disabled{opacity:.5;cursor:wait}
-#status{text-align:center;margin:.7em 0 0;color:#8f8}#status.err{color:#f77;text-shadow:0 0 .35em #f334}
-#warn{color:#fc6;text-align:center;margin:.7em 0 0}
+.btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:1.9em;padding:0 .8em;font:inherit;font-weight:bold;
+  background:#0c2a1366;color:#9f9;border:1px solid #2a6a35;border-radius:2px;text-decoration:none;cursor:pointer;transition:background .12s,box-shadow .12s,color .12s}
+.btn:hover{background:#7e7;color:#021;border-color:#9f9;text-shadow:none;box-shadow:0 0 .7em #6f68,0 0 .2em #9f9}
+.btn:focus-visible{outline:2px solid #cfc;outline-offset:2px;box-shadow:0 0 .7em #6f68}
+.btn:active{background:#4c4;border-color:#4c4;color:#010;box-shadow:inset 0 .15em .3em #0008;transform:translateY(1px)}
+.btn.busy,.btn.busy:hover{background:#0f3a17;color:#bfb;border-color:#5a5;box-shadow:none;cursor:progress;animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{to{border-color:#9f9;box-shadow:0 0 .6em #6f66}}
+#bar{position:absolute;left:calc(var(--sp) + 3%);right:calc(var(--sp) + 3%);bottom:calc(var(--sp) + 2.5%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:.4em;pointer-events:none;
+  font:clamp(10px,1.15vw,14px)/1.35 "DejaVu Sans Mono",Menlo,Consolas,monospace}
+#bar p,#bar div{margin:0;padding:.35em .9em;background:#010602ee;border:1px solid #2f6f3a;text-align:center;box-shadow:0 0 1em #000}
+#status{color:#9f9;text-shadow:0 0 .35em #3f34}#status.err{color:#f88;border-color:#7a2f2f;text-shadow:0 0 .35em #f334}
+#warn{color:#fc6;border-color:#6f5a2a!important}
 #start h2{max-width:42em;margin:1em auto .5em;font-size:1em;color:#bfb;font-weight:bold;letter-spacing:.06em}#start h2 small{font-weight:normal;color:#5a5;font-size:1em}#start h2 .hid{color:#3d7a46;cursor:help}
 #list{max-width:42em;margin:0 auto;font-variant-numeric:tabular-nums}
-.grp{border:1px solid #1f5a2a;margin:0 0 1em;background:#020a04}
-.grp>header{display:flex;align-items:baseline;gap:.6em;padding:.35em .7em;background:#0a2410;border-bottom:1px solid #1f5a2a}
-.grp>header b{color:#cfc;letter-spacing:.05em}.grp>header span{color:#5fa86a;font-size:.85em}.grp>header .cnt{margin-left:auto}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 4.5em 4.5em 4.6em;align-items:center;gap:0 .6em;padding:.3em .7em;border-top:1px dashed #12301a;cursor:pointer}
-.row:first-of-type{border-top:0}.row:hover,.row:focus-within{background:#0b2a12}.row.own{background:#071c0d}
-.row .n{text-align:right;white-space:nowrap}.row .pl{color:#9f9}.row .pg{color:#6c6}
+.grp{margin:0 0 1.6em;background:#06180b99;border-radius:3px;padding-bottom:.35em}
+.grp>header{display:flex;align-items:baseline;gap:.7em;padding:.55em .8em .4em}
+.grp>header b{color:#dfd;font-size:1.08em;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 0 .45em #6f65}.grp>header span{color:#4f9a5a;font-size:.85em}.grp>header .cnt{margin-left:auto}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 4.5em 4.5em 6.4em;align-items:center;gap:0 .6em;padding:.35em .8em;margin:0 .3em;border-radius:2px}
+.row:nth-of-type(even){background:#ffffff05}.row:hover{background:#0c2a13}
+.row .n{text-align:right;white-space:nowrap}.row .pl{color:#9f9}.row .pg{color:#5fb36a}
 .row .map{color:#dfd;font-weight:bold}.row .a{min-width:0}
-.row .host,.row .who{font-size:.82em;color:#4a8a55;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .who{color:#7bc}
+.row .host,.row .who{font-size:.82em;color:#3f7d4a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .who{color:#7bc}
 .row .note{font-size:.8em;color:#4a8a55}.row .why{grid-column:2/span 3;text-align:right;font-size:.82em;color:#4a7050}
-.row button,.grp a.btn{height:1.9em;padding:0 .8em;justify-self:end}
-.grp a.btn{display:inline-flex;align-items:center;box-sizing:border-box;border:1px solid #4a4;color:#9f9;text-decoration:none;font-weight:bold}
-.row:hover button,.row:focus-within button,.grp a.btn:hover,.grp a.btn:focus-visible{background:#7e7;color:#021;border-color:#7e7;text-shadow:none}
-.row.off{cursor:default;color:#3d5e43}.row.off .map{color:#4f7a56}
+.row{height:3.15em;box-sizing:border-box}.row .l1,.row .host{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .host .who{color:#7bc}
+.jb{display:flex;width:100%;position:relative}.jb .main{flex:1;min-width:0}.jb .tog{width:1.8em;padding:0;margin-left:-1px;flex:none}
+.menu{position:absolute;right:0;top:calc(100% + .25em);z-index:5;min-width:13em;display:flex;flex-direction:column;padding:.25em;background:#010802;border:1px solid #3f8f4a;box-shadow:0 .4em 1.2em #000d,0 0 .6em #3f63}
+.menu .mi{all:unset;padding:.4em .8em;color:#9f9;cursor:pointer;white-space:nowrap}.menu .mi small{color:#4f9a5a;margin-left:.4em}
+.menu .mi:hover,.menu .mi:focus-visible{background:#7e7;color:#021;text-shadow:none}.menu .mi:hover small,.menu .mi:focus-visible small{color:#032}
+.grp.ext .btn{width:100%}
+.row.off{color:#3d5e43}.row.off .map{color:#4f7a56}
 .tag{display:inline-block;font-size:.75em;line-height:1.3;padding:0 .35em;margin-left:.5em;border:1px solid #fc6;color:#fc6;vertical-align:.1em;font-weight:normal;cursor:help;text-shadow:none}
-.grp .empty{padding:.4em .7em;color:#5a9a64;font-size:.9em}
-.grp.ext .row{grid-template-columns:minmax(0,1fr) auto;cursor:default}.grp.ext .row:hover{background:none}
+.grp .empty{padding:.2em .8em .4em;color:#4f8a5a;font-size:.9em}
+.grp.ext .row{grid-template-columns:minmax(0,1fr) 6.4em}.grp.ext .row:hover{background:none}
 #listnote{color:#6c6;margin:.6em auto;max-width:42em}
-@container (max-width:520px){#card{font-size:11px;padding:10px}.row{grid-template-columns:minmax(0,1fr) 3.6em 3.8em 4em;padding:.3em .5em}}
+@container (max-width:520px){#card{font-size:11px;padding:10px}.row{grid-template-columns:minmax(0,1fr) 3.6em 3.8em 6.4em;padding:.3em .5em}}
 </style></head>
 <body>
 <nav id="nav" aria-label="XPilot"><button id="home" class="brand" title="Server list">XPilot</button><button id="tab" aria-current="page">Servers</button>
@@ -89,11 +106,10 @@ body:not(.ingame) #legend,body.ingame #info{display:none}
 <div id="start" role="region" aria-labelledby="t"><div id="card">
 <h1 id="t">XPilot in your browser</h1>
 <form id="f"><span class="field"><label for="name">Pilot name</label><input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="your pilot name"></span></form>
-<div id="status" aria-live="polite" hidden></div><p id="warn" hidden></p>
 <h2>Servers <small id="age"></small> <small id="hid" class="hid" hidden></small></h2>
 <p id="listnote">Loading the server list…</p>
 <div id="list" hidden></div>
-</div></div></div>
+</div></div><div id="bar"><div id="status" aria-live="polite" hidden></div><p id="warn" hidden></p></div></div>
 <div id="badge"><span id="badgetxt">XPILOT</span><span id="led" title="power"></span></div></div>
 <aside id="side"><div id="info">
 <p class="desc">The classic XPilot 4.5.5, XPilot NG and BloodsPilot clients, built from source and running in a small Linux inside this page.</p>
@@ -101,6 +117,15 @@ body:not(.ingame) #legend,body.ingame #info{display:none}
 </div>
 <dl id="legend" aria-label="Controls"><dt>A</dt><dd>turn left</dd><dt>S</dt><dd>turn right</dd><dt>Shift</dt><dd>thrust</dd><dt>Enter</dt><dd>fire</dd>
 <dt>Space</dt><dd>shield</dd><dt>F</dt><dd>refuel</dd><dt>M</dt><dd>message</dd><dt>Quit</dt><dd>leave server</dd></dl></aside></div>
+<footer id="credits"><details><summary>Credits</summary><div class="full">
+<a href="https://github.com/xpilot-org/xpilot">XPilot</a> by Bjørn Stabell, Ken Ronny Schouten, Bert Gijsbers and Dick Balaska ·
+<a href="https://github.com/xpilot-org/xpilot-ng">XPilot NG</a> by Uoti Urpala, Juha Lindström, Kristian Söderblom and Erik Andersson ·
+<a href="https://bloodspilot.sourceforge.net/">BloodsPilot</a> by Peter Majorin, Kristian Söderblom and Piotr Kamisiński ·
+server reachability probing follows Piotr Kamisiński's <a href="https://github.com/xpilot-org/xpilot-meta#credits">meta server</a> ·
+<a href="https://github.com/pithings/unkernel">unkernel</a> (Linux in WebAssembly) by Pooya Parsa ·
+<a href="https://github.com/MercuryWorkshop/wisp-js">wisp-js</a> by Mercury Workshop carries the game traffic ·
+Xorg and libraries from <a href="https://www.debian.org/">Debian</a>.</div></details>
+<span class="short"><a href="https://github.com/xpilot-org/xpilot" title="Bjørn Stabell, Ken Ronny Schouten, Bert Gijsbers, Dick Balaska">XPilot</a> · <a href="https://github.com/xpilot-org/xpilot-ng" title="Uoti Urpala, Juha Lindström, Kristian Söderblom, Erik Andersson">XPilot NG</a> · <a href="https://bloodspilot.sourceforge.net/" title="Peter Majorin, Kristian Söderblom, Piotr Kamisiński">BloodsPilot</a> · <a href="https://github.com/pithings/unkernel" title="Linux in WebAssembly, by Pooya Parsa">unkernel</a> · <a href="https://github.com/MercuryWorkshop/wisp-js" title="Mercury Workshop">wisp-js</a> · <a href="https://www.debian.org/">Debian</a></span></footer>
 <div id="log" role="log"></div>
 <script type="module">
 // XPilot clients (classic 4.5.5, XPilot NG, BloodsPilot) in Linux-in-wasm (unkernel, pinned in package.json).
@@ -143,24 +168,64 @@ if (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)"
 const OWN = /(^|\.)xpilot\.org$|^157\.230\.15\.236$/;           // servers run by xpilot.org (the Tournament server on our droplet)
 const BETA = /\b(beta|test|testing|dev)\b/i, NG = /ng$/i;       // NG: XPilot NG / TNG servers (polygon maps)
 const CLIENTS = { classic: "classic 4.5.5", ng: "XPilot NG", bp: "BloodsPilot" }, SHORT = { classic: "classic 4.5.5", ng: "NG client", bp: "BloodsPilot" };
-let booted = false, pending = null, timer = 0, known = [], session = null, running = false, leaving = false, drawn = false, busy = false, runId = 0, script = "";
+let joining = "", booted = false, pending = null, timer = 0, known = [], session = null, running = false, leaving = false, drawn = false, busy = false, runId = 0, script = "";
 const OVR = q.get("client") in CLIENTS ? q.get("client") : null;   // ?client= override for direct links; the list joins with each family's client
 const BP = /bp|blood/i;                                          // no BloodsPilot server software is known; kept in case one appears
 const family = v => BP.test(v || "") ? "bp" : NG.test(v || "") ? "ng" : "classic";
 const FAMILIES = [["classic", "Classic", "4.5.x"], ["ng", "XPilot NG / TNG", "4.7.x ng, 5.x tng"], ["bp", "BloodsPilot", ""]];
-const autoFor = version => family(version);
+// Which clients can join which servers, first = default. Based on real joins through play.xpilot.org
+// (classic on 4.5.4/4.5.5/4.7.3ng/5.1.0tng, NG on 4.7.3ng/5.1.0tng, BloodsPilot on 4.5.5/4.7.3ng); edit here.
+const COMPAT = [
+  [/^4\.5/, ["classic", "ng", "bp"]],
+  [/^4\.7.*ng$/i, ["ng", "classic", "bp"]],
+  [/^5\..*tng$/i, ["ng", "classic"]],
+];
+const clientsFor = v => COMPAT.find(([re]) => re.test(v || ""))?.[1] || [family(v)];
+const autoFor = version => clientsFor(version)[0];
 const clientFor = version => autoFor(version);
 const keyOf = s => `${s.join || s.host}:${s.port}`;
 const find = target => known.find(s => keyOf(s) === target || `${s.host}:${s.port}` === target);
-function row(s) {
-  const own = OWN.test(s.host) || OWN.test(s.join || ""), beta = BETA.test(`${s.map} ${s.host} ${s.version}`);
-  const ok = s.compatible !== false, cl = clientFor(s.version);
-  const who = s.players.length ? s.players.join(", ") : "", ping = s.rtt != null ? `${s.rtt} ms` : "–";
-  return `<div class="row${own ? " own" : ""}${ok ? "" : " off"}"${ok ? "" : ` title="${esc(s.reason || "not compatible")}"`}>
-    <div class="a"><span class="map">${esc(s.map)}</span>${beta ? '<span class="tag">beta</span>' : ""}
-    <div class="host">${esc(s.host)}:${s.port} · ${esc(s.version)}</div>${who ? `<div class="who">${esc(who)}</div>` : ""}</div>
+function row(s) {   // fixed two-line row: name / host · version · players (so refreshes never change its height)
+  const beta = BETA.test(`${s.map} ${s.host} ${s.version}`), key = keyOf(s);
+  const ok = s.compatible !== false, cls = clientsFor(s.version), cl = cls[0], busy = joining === key;
+  const who = s.players.join(", "), ping = s.rtt != null ? `${s.rtt} ms` : "–";
+  const menu = cls.length > 1 && !busy ? `<button class="btn tog" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Other clients for ${esc(s.map)}" title="Join with another client">▾</button>
+    <div class="menu" role="menu" hidden>${cls.map(c => `<button class="mi" role="menuitem" data-join="${esc(key)}" data-client="${c}">${CLIENTS[c]}${c === cl ? " <small>default</small>" : ""}</button>`).join("")}</div>` : "";
+  return `<div class="row${ok ? "" : " off"}" data-key="${esc(key)}"${ok ? "" : ` title="${esc(s.reason || "not compatible")}"`}>
+    <div class="a"><div class="l1"><span class="map">${esc(s.map)}</span>${beta ? '<span class="tag">beta</span>' : ""}</div>
+    <div class="host"${who ? ` title="${esc(who)}"` : ""}>${esc(s.host)}:${s.port} · ${esc(s.version)}${who ? ` · <span class="who">${esc(who)}</span>` : ""}</div></div>
     ${ok ? `<span class="n pl" title="Players / bases">${s.users}/${s.bases}${s.queue ? ` +${s.queue}` : ""}</span><span class="n pg" title="Round trip from our relay to the server; your game traffic goes through the relay">${ping}</span>
-    <button data-join="${esc(keyOf(s))}" data-client="${cl}" aria-label="Join ${esc(s.map)} (${esc(s.host)}) with the ${CLIENTS[cl]} client">Join</button>` : `<span class="why">${esc(s.reason || "not compatible")}</span>`}</div>`;
+    <span class="jb${busy ? " busy" : ""}"><button class="btn main${busy ? " busy" : ""}" type="button" data-join="${esc(key)}" data-client="${cl}" aria-label="Join ${esc(s.map)} (${esc(s.host)}) with the ${CLIENTS[cl]} client">${busy ? "Joining…" : "Join"}</button>${menu}</span>`
+    : `<span class="why">${esc(s.reason || "not compatible")}</span>`}</div>`;
+}
+const order = new Map();   // stable row order: a server keeps its place across refreshes; new ones go to the end of their group
+const html = h => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
+function render() {
+  const L = $("list");
+  if (!L.firstChild) L.innerHTML = FAMILIES.map(([f, name, vers]) => `<section class="grp" data-f="${f}" aria-label="${name} servers"><header><b>${name}</b><span>${vers ? vers + " · " : ""}${CLIENTS[f]} client</span><span class="cnt"></span></header><div class="rows"></div></section>`).join("")
+    + `<section class="grp ext" aria-label="xpilot.io"><header><b>xpilot.io</b><span>separate game</span></header>
+      <div class="row"><div class="a">An XPilot-style browser game with its own servers.</div><a class="btn" href="https://xpilot.io/" target="_blank" rel="noopener">Open ↗</a></div></section>`;
+  for (const [f] of FAMILIES) {
+    const sec = L.querySelector(`section[data-f="${f}"]`), box = sec.querySelector(".rows");
+    const list = known.filter(s => family(s.version) === f);
+    sec.querySelector(".cnt").textContent = `${list.length} online`;
+    if (!list.length) { const e = f === "bp" ? "No BloodsPilot servers online." : "None answering right now.";
+      if (box.textContent !== e) box.innerHTML = `<div class="empty">${e}</div>`; continue; }
+    box.querySelector(".empty")?.remove();
+    const old = new Map([...box.querySelectorAll(":scope > .row")].map(el => [el.dataset.key, el])), want = [];
+    for (const s of list) {
+      const h = row(s); let el = old.get(keyOf(s)); old.delete(keyOf(s));
+      if (!el || el.dataset.h !== h) {
+        const live = el && (el.contains(document.activeElement) || el.querySelector(".menu:not([hidden])"));
+        if (live) {   // keep the focused / open row, just refresh its numbers
+          const n = html(h); for (const c of [".pl", ".pg", ".host"]) { const a = el.querySelector(c), b = n.querySelector(c); if (a && b) a.replaceWith(b); }
+        } else { const n = html(h); n.dataset.h = h; el ? el.replaceWith(n) : null; el = n; }
+      }
+      want.push(el);
+    }
+    for (const el of old.values()) el.remove();
+    want.forEach((el, i) => { if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });   // moves only when needed
+  }
 }
 async function loadServers() {
   clearTimeout(timer); timer = setTimeout(loadServers, 30000);
@@ -168,16 +233,11 @@ async function loadServers() {
   try {
     const r = await fetch("/servers.json", { cache: "no-cache" }); if (!r.ok) throw new Error(r.status);
     const { servers: all = [] } = await r.json();
-    const servers = all.filter(s => s.reachable !== false), hidden = all.length - servers.length; known = servers;
-    const rank = s => (s.compatible !== false ? 1e7 : 0) + (OWN.test(s.host) || OWN.test(s.join || "") || BETA.test(`${s.map} ${s.host} ${s.version}`) ? 1e6 : 0)
-      + s.users * 1000 + s.bases;
-    servers.sort((a, b) => rank(b) - rank(a));
-    $("list").innerHTML = FAMILIES.map(([f, name, vers]) => {
-      const list = servers.filter(s => family(s.version) === f);
-      return `<section class="grp" aria-label="${name} servers"><header><b>${name}</b><span>${vers ? vers + " · " : ""}${CLIENTS[f]} client</span><span class="cnt">${list.length} online</span></header>`
-        + (list.length ? list.map(row).join("") : `<div class="empty">${f === "bp" ? "No BloodsPilot servers online." : "None answering right now."}</div>`) + "</section>";
-    }).join("") + `<section class="grp ext" aria-label="xpilot.io"><header><b>xpilot.io</b><span>separate game</span></header>
-      <div class="row"><div class="a">An XPilot-style browser game with its own servers.</div><a class="btn" href="https://xpilot.io/" target="_blank" rel="noopener">Open ↗</a></div></section>`;
+    const servers = all.filter(s => s.reachable !== false), hidden = all.length - servers.length;
+    const rank = s => (s.compatible !== false ? 1e7 : 0) + (OWN.test(s.host) || OWN.test(s.join || "") || BETA.test(`${s.map} ${s.host} ${s.version}`) ? 1e6 : 0) + s.users * 1000 + s.bases;
+    for (const s of [...servers].sort((a, b) => rank(b) - rank(a))) if (!order.has(keyOf(s))) order.set(keyOf(s), order.size);
+    known = servers.sort((a, b) => order.get(keyOf(a)) - order.get(keyOf(b)));
+    render();
     $("list").hidden = false;
     $("listnote").hidden = !!servers.length;
     $("listnote").textContent = "No reachable servers right now. Try again in a minute.";
@@ -185,18 +245,28 @@ async function loadServers() {
     $("hid").hidden = !hidden; $("hid").textContent = `· ${hidden} hidden`;
     $("hid").title = `${hidden} server${hidden > 1 ? "s are" : " is"} on the meta list but did not answer our relay's probe in the last 5 minutes.`;
   } catch (e) {
-    $("list").hidden = true; $("listnote").hidden = false;
+    if (!known.length) { $("list").hidden = true; $("listnote").hidden = false; }
     $("listnote").textContent = "The server list is unavailable right now. Try again in a minute.";
   }
 }
 $("f").addEventListener("submit", e => e.preventDefault());
-$("list").addEventListener("click", e => { const b = e.target.closest(".row")?.querySelector("button[data-join]"); if (b && !b.disabled) join(b.dataset.join, b.dataset.client); });
+const closeMenus = except => { for (const m of document.querySelectorAll("#list .menu:not([hidden])")) if (m !== except) {
+  m.hidden = true; m.previousElementSibling?.setAttribute("aria-expanded", "false"); } };
+$("list").addEventListener("click", e => {
+  const t = e.target.closest(".tog");
+  if (t) { const m = t.nextElementSibling; closeMenus(m); m.hidden = !m.hidden; t.setAttribute("aria-expanded", String(!m.hidden)); if (!m.hidden) m.querySelector(".mi").focus(); return; }
+  const b = e.target.closest("button[data-join]"); if (b && !b.disabled) { closeMenus(); join(b.dataset.join, b.dataset.client); }
+});
+document.addEventListener("click", e => { if (!e.target.closest(".jb")) closeMenus(); });
+document.addEventListener("keydown", e => { if (e.key !== "Escape") return; const m = document.querySelector("#list .menu:not([hidden])");
+  if (m) { closeMenus(); m.previousElementSibling.focus(); e.stopPropagation(); } }, true);
 function join(target, client = "classic") {
   target = cleanServer(target); if (!(client in CLIENTS)) client = "classic";
+  joining = target; render();
   if (!booted) { pending = [target, client]; say(`Will join ${find(target)?.map || target} as soon as Linux has started…`); return; }
   launch(target, client);
 }
-const listReady = loadServers();
+const listReady = loadServers(); window.__refresh = loadServers;
 
 // ---- views: global nav, server list over the monitor, game ----
 function setNav() {
@@ -206,8 +276,8 @@ function setNav() {
   inGame ? $("tab").removeAttribute("aria-current") : $("tab").setAttribute("aria-current", "page");
   inGame ? $("now").setAttribute("aria-current", "page") : $("now").removeAttribute("aria-current");
 }
-function showList(msg, isErr) { start.classList.remove("gone"); setNav(); if (msg !== undefined) say(msg, isErr); loadServers(); }
-function showGame() { if (!session) return; start.classList.add("gone"); setNav(); c.focus(); }
+function showList(msg, isErr) { if (joining && !session) { joining = ""; render(); } start.classList.remove("gone"); setNav(); if (msg !== undefined) say(msg, isErr); loadServers(); }
+function showGame() { if (!session) return; if (joining) { joining = ""; render(); } start.classList.add("gone"); setNav(); c.focus(); }
 $("home").addEventListener("click", () => showList());
 $("tab").addEventListener("click", () => showList());
 $("now").addEventListener("click", showGame);
