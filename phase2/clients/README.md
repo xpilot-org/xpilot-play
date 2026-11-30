@@ -1,6 +1,6 @@
 # Extra clients: XPilot NG and BloodsPilot
 
-The page can run three unmodified X11 clients in the same guest:
+The page can run three X11 clients, built from their original sources (build-only changes such as a newer config.sub), in the same guest:
 
 | Client | Source | Disk |
 |---|---|---|

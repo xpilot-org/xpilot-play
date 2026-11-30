@@ -1,7 +1,7 @@
 # xpilot-play: classic XPilot 4.5.5 in the browser
 
-Play the original, unmodified XPilot 4.5.5 X11 client from a web page, against the classic
-servers on the meta list. Two ways, both working end to end (tested 2026-11-29):
+Play the XPilot X11 clients (classic 4.5.5, plus XPilot NG and BloodsPilot) from a web page, built from source
+(with the xpilot-org build patches) for Linux-in-wasm, against the servers on the meta list. Two ways, both working end to end (tested 2026-11-29):
 
 | | Phase 1: stream the X11 client | Phase 2: run the client in the browser (unkernel) |
 |---|---|---|
@@ -104,8 +104,8 @@ Client = 34k lines C, Xlib used in 23 files (114 distinct calls, ~600 call sites
 welcome screen). Port = replace Xlib with SDL2/canvas (or an Xlib shim), and still replace UDP (Emscripten has no UDP)
 with a WebSocket/WebTransport transport to the same kind of gateway. Estimate 4–8 weeks for a faithful client,
 much smaller download (~1–2 MB) and lower CPU; but it's a fork to maintain. (xpilot-ng has an SDL/OpenGL client
-that could be a head start, at the cost of NG protocol/feature differences.) unkernel gets the *unmodified* classic
-client running now; the port is the long-term polish option.
+that could be a head start, at the cost of NG protocol/feature differences.) unkernel gets the existing classic
+client running now, without a port; the port is the long-term polish option.
 
 ## Recommended path
 1. Phase 2 is the default "Play" for JSPI browsers (slim image and gateway allowlist are done).
