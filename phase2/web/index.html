@@ -174,11 +174,11 @@ const BP = /bp|blood/i;                                          // no BloodsPil
 const family = v => BP.test(v || "") ? "bp" : NG.test(v || "") ? "ng" : "classic";
 const FAMILIES = [["classic", "Classic", "4.5.x"], ["ng", "XPilot NG / TNG", "4.7.x ng, 5.x tng"], ["bp", "BloodsPilot", ""]];
 // Which clients can join which servers, first = default. Based on real joins through play.xpilot.org
-// (classic on 4.5.4/4.5.5/4.7.3ng/5.1.0tng, NG on 4.7.3ng/5.1.0tng, BloodsPilot on 4.5.5/4.7.3ng); edit here.
+// (classic on 4.5.4/4.5.5/4.7.3ng/5.1.0tng, NG on 4.7.3ng/5.1.0tng, BloodsPilot on 4.5.5/4.7.3ng/5.1.0tng); edit here.
 const COMPAT = [
   [/^4\.5/, ["classic", "ng", "bp"]],
   [/^4\.7.*ng$/i, ["ng", "classic", "bp"]],
-  [/^5\..*tng$/i, ["ng", "classic"]],
+  [/^5\..*tng$/i, ["ng", "classic", "bp"]],
 ];
 const clientsFor = v => COMPAT.find(([re]) => re.test(v || ""))?.[1] || [family(v)];
 const autoFor = version => clientsFor(version)[0];
