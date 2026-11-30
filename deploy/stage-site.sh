@@ -12,6 +12,9 @@ sed -i 's|<head>|<head><meta name="wisp" content="wss://'"${WISP_HOST:-wisp.xpil
 D=$P/node_modules/unkernel/dist
 cp -r $D/web.mjs $D/_chunks $D/unkernel.wasm site/unkernel/      # browser build only (no node/cli/virgl)
 cp "$IMG" site/xpilot-root.erofs
+# extra clients (phase2/clients: docker build ... --output phase2/clients/out), optional
+CL=${CLIENTS_DIR:-$P/clients/out}
+for f in xpilot-ng.erofs bloodspilot.erofs; do if [ -f "$CL/$f" ]; then cp "$CL/$f" site/; else echo "note: no $CL/$f (that client will fall back to classic)"; fi; done
 find site/unkernel site/index.html -type f \( -name '*.wasm' -o -name '*.mjs' -o -name '*.js' -o -name '*.html' \) | while read -r f; do
   gzip -9kf "$f"; if command -v brotli >/dev/null; then brotli -kf "$f"; fi; done
 ( cd site && find . -type f ! -name '*.gz' ! -name '*.br' -exec sha256sum {} + | sort -k2 > SHA256SUMS )

@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Play XPilot 4.5.5 in your browser</title>
-<meta name="description" content="The classic XPilot 4.5.5 client (1991–2010 multiplayer space action), unmodified, running in your browser. Pick a live server and join with one click.">
-<meta property="og:title" content="Play XPilot in your browser"><meta property="og:description" content="Classic XPilot 4.5.5, unmodified, running in the page. One-click join to the live servers."><meta property="og:url" content="https://play.xpilot.org/">
+<title>Play XPilot in your browser</title>
+<meta name="description" content="The original XPilot clients (classic 4.5.5, XPilot NG, BloodsPilot), unmodified, running in your browser. Pick a live server and join with one click.">
+<meta property="og:title" content="Play XPilot in your browser"><meta property="og:description" content="The original XPilot clients, unmodified, running in the page. One-click join to the live servers."><meta property="og:url" content="https://play.xpilot.org/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Cpath d='M8 1 14 15 8 11 2 15Z' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E">
 <style>[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:#000;color:#9cf;font:13px monospace}
@@ -57,18 +57,19 @@ small{color:#999}
 #tools{position:fixed;top:6px;right:6px;display:flex;gap:4px;z-index:4}#tools button{padding:3px 9px;opacity:.55;font-size:13px}#tools button:hover{opacity:1}</style></head>
 <body class="crt">
 <div id="stage"><div id="bezel"><div id="screen"><canvas id="c" width="1024" height="768" tabindex="0" aria-label="XPilot game screen"></canvas></div>
-<div id="badge"><span>XPILOT&nbsp;4.5.5</span><span id="led" title="power"></span></div></div>
+<div id="badge"><span id="badgetxt">XPILOT&nbsp;4.5.5</span><span id="led" title="power"></span></div></div>
 <dl id="legend" aria-label="Controls"><dt>A</dt><dd>turn left</dd><dt>S</dt><dd>turn right</dd><dt>Shift</dt><dd>thrust</dd><dt>Enter</dt><dd>fire</dd>
 <dt>Space</dt><dd>shield</dd><dt>F</dt><dd>refuel</dd><dt>M</dt><dd>message</dd><dt>Quit</dt><dd>leave server</dd></dl></div>
 <div id="log" role="log"></div>
 <div id="tools" hidden><button id="help" title="Servers" tabindex="-1">?</button></div>
 <div id="start" role="dialog" aria-labelledby="t"><div id="card">
-<h1 id="t">XPilot 4.5.5 in your browser</h1>
-<p class="sub">The original client, unmodified, running in a tiny Linux inside this page.</p>
-<p id="req">Needs a desktop or laptop with a keyboard and a recent Chrome, Edge, Firefox or Safari. The first load downloads about 13 MB and takes a little while. Not for phones or tablets.</p>
+<h1 id="t">XPilot in your browser</h1>
+<p class="sub">The original clients (classic 4.5.5, XPilot NG and BloodsPilot), unmodified, running in a tiny Linux inside this page.</p>
+<p id="req">Needs a desktop or laptop with a keyboard and a recent Chrome, Edge, Firefox or Safari. The first load downloads about 13 MB (2 MB more for NG, 1.5 MB more for BloodsPilot) and takes a little while. Not for phones or tablets.</p>
 <p id="warn"></p>
 <form id="f"><label for="name">Pilot name</label>
 <input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="your pilot name">
+<label for="client">Client</label><select id="client" title="Auto: the NG client for NG/TNG servers (draws their polygon walls), classic 4.5.5 for the rest"><option value="auto">Auto</option><option value="classic">Classic 4.5.5</option><option value="ng">XPilot NG 4.7.3</option><option value="bp">BloodsPilot</option></select>
 <button id="quick" type="submit" title="Join the reachable server with free slots and the lowest ping (from our relay); prefers servers with players">Join first available</button>
 </form>
 <div id="status" aria-live="polite">Loading…</div>
@@ -76,12 +77,12 @@ small{color:#999}
 <p id="listnote">Loading the server list…</p>
 <table id="list" hidden><thead><tr><th>Map</th><th>Players</th><th>Version</th><th></th></tr></thead><tbody></tbody></table>
 <p><button id="go" class="alt" disabled>Open the in-game server browser</button></p>
-<p><small><a href="https://www.xpilot.org/">www.xpilot.org</a></small></p>
+<p><small><a href="https://www.xpilot.org/">www.xpilot.org</a> &middot; Also try <a href="https://xpilot.io/" rel="noopener">xpilot.io</a>, a separate modern remake.</small></p>
 </div></div>
 <script type="module">
 // Classic XPilot client, unmodified, in Linux-in-wasm (unkernel, pinned in package.json).
 // Guest: unkernel's base system + /xpilot-root.erofs (Xorg fbdev/evdev + xpilot), see image/.
-// Query: ?name=<nick> (implies autostart), ?server=<host[:port]> (join directly), ?autostart=1, ?wisp=<url>, ?log=1.
+// Query: ?name=<nick> (implies autostart), ?server=<host[:port]> (join directly), ?client=classic|ng|bp, ?autostart=1, ?wisp=<url>, ?log=1.
 import { createKernel, wispBackend, openHttpDisk, domCodeToLinux, checkSupport } from "/unkernel/web.mjs";
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const cleanServer = s => (s || "").replace(/[^A-Za-z0-9.:-]/g, "").slice(0, 80);
@@ -117,25 +118,29 @@ if (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)"
 const OWN = /(^|\.)xpilot\.org$|^157\.230\.15\.236$/;           // our hosted server(s)
 const BETA = /\b(beta|test|testing|dev)\b/i;
 let launched = false, booted = false, pending = null, timer = 0, known = [];
+const CLIENTS = { classic: "classic 4.5.5", ng: "XPilot NG", bp: "BloodsPilot" };
+try { const c = q.get("client") || localStorage.getItem("xpilot.client"); if (c in CLIENTS || c === "auto") $("client").value = c; } catch {}
+$("client").addEventListener("change", e => { try { localStorage.setItem("xpilot.client", e.target.value); } catch {} loadServers(); });
+const clientFor = version => { const c = $("client").value; return c !== "auto" ? c : /ng$/i.test(version || "") ? "ng" : "classic"; };
 // "Join first available": reachable, compatible, free slots; lowest relay ping (the game traffic goes through
 // the relay, so that is the path that matters), servers with players count as 40 ms closer, NG servers 30 ms
 // further (walls are approximate in the classic client). Falls back to our Tournament server.
 function bestServer() {
   const c = known.filter(s => s.reachable !== false && s.compatible !== false && s.users < s.bases && s.rtt != null);
-  const score = s => s.rtt - (s.users > 0 ? 40 : 0) + (NG.test(s.version) ? 30 : 0);
+  const score = s => s.rtt - (s.users > 0 ? 40 : 0) + (NG.test(s.version) && clientFor(s.version) !== "ng" ? 30 : 0);
   c.sort((a, b) => score(a) - score(b));
-  return c[0] ? `${c[0].join}:${c[0].port}` : "157.230.15.236:15345";
+  return c[0] ? [`${c[0].join}:${c[0].port}`, clientFor(c[0].version)] : ["157.230.15.236:15345", clientFor("4.5.5")];
 }
 const NG = /ng$/i;                                               // XPilot NG / TNG servers (polygon maps)
 function row(s) {
   const own = OWN.test(s.host) || OWN.test(s.join || ""), beta = BETA.test(`${s.map} ${s.host} ${s.version}`);
   const ok = s.compatible !== false, ng = NG.test(s.version);
   const target = `${s.join || s.host}:${s.port}`, who = s.players.length ? s.players.join(", ") : "";
-  const ver = esc(s.version) + (ng && ok ? `<div class="note" title="XPilot NG server: it accepts this classic client, but polygon walls are drawn approximately.">walls approximate</div>` : "");
+  const ver = esc(s.version) + (ng && ok && clientFor(s.version) !== "ng" ? `<div class="note" title="XPilot NG server: it accepts this classic client, but polygon walls are drawn approximately.">walls approximate</div>` : "");
   return `<tr class="${own ? "own" : ""}${ok ? "" : " off"}"${ok ? "" : ` title="${esc(s.reason || "not compatible")}"`}><td><span class="map">${esc(s.map)}</span>${own ? '<span class="tag">official</span>' : ""}${beta ? '<span class="tag">beta</span>' : ""}
     <div class="host">${esc(s.host)}:${s.port}${s.rtt != null ? ` &middot; ${s.rtt} ms from relay` : ""}</div>${who ? `<div class="who">${esc(who)}</div>` : ""}</td>
     <td class="n">${s.users} / ${s.bases}<span class="pl"> players</span>${s.queue ? ` (+${s.queue} queued)` : ""}</td><td class="v">${ver}</td>
-    <td class="j">${ok ? `<button data-join="${esc(target)}" aria-label="Join ${esc(s.map)} on ${esc(s.host)}">Join</button>` : `<span class="why">${esc(s.reason || "not compatible")}</span>`}</td></tr>`;
+    <td class="j">${ok ? `<button data-join="${esc(target)}" data-client="${clientFor(s.version)}" aria-label="Join ${esc(s.map)} on ${esc(s.host)}">Join</button>` : `<span class="why">${esc(s.reason || "not compatible")}</span>`}</td></tr>`;
 }
 async function loadServers() {
   clearTimeout(timer); timer = setTimeout(loadServers, 30000);
@@ -145,11 +150,11 @@ async function loadServers() {
     const { servers: all = [] } = await r.json();
     const servers = all.filter(s => s.reachable !== false), hidden = all.length - servers.length; known = servers;
     const rank = s => (s.compatible !== false ? 1e7 : 0) + (OWN.test(s.host) || OWN.test(s.join || "") || BETA.test(`${s.map} ${s.host} ${s.version}`) ? 1e6 : 0)
-      + (NG.test(s.version) ? 0 : 1e5) + s.users * 1000 + s.bases;
+      + (NG.test(s.version) && clientFor(s.version) !== "ng" ? 0 : 1e5) + s.users * 1000 + s.bases;
     servers.sort((a, b) => rank(b) - rank(a));
     $("list").tBodies[0].innerHTML = servers.map(row).join("");
     $("list").hidden = !servers.length;
-    $("listnote").textContent = (servers.length ? "Servers that answered just now. Official servers first, then classic before NG, then by players." :
+    $("listnote").textContent = (servers.length ? "Servers that answered just now. Official servers first, then by players. Auto picks the NG client for NG servers." :
       "No reachable servers right now. Try again in a minute, or open the in-game server browser.") +
       (hidden ? ` ${hidden} listed server${hidden > 1 ? "s" : ""} did not answer and ${hidden > 1 ? "are" : "is"} hidden.` : "");
     $("age").textContent = servers.length ? `${servers.length} online` : "";
@@ -158,13 +163,13 @@ async function loadServers() {
     $("listnote").textContent = "The server list is unavailable right now (the meta server or relay may be down). You can still try the in-game server browser.";
   }
 }
-$("f").addEventListener("submit", e => { e.preventDefault(); join(bestServer()); });
-$("list").addEventListener("click", e => { const b = e.target.closest("button[data-join]"); if (b) join(b.dataset.join); });
-function join(target) {
-  target = cleanServer(target);
-  if (launched) { location.href = `?name=${encodeURIComponent(nick())}&server=${encodeURIComponent(target)}`; return; }  // switch server: restart the client
-  if (!booted) { pending = target; say(`Will join ${target} as soon as Linux has started…`); return; }
-  launch(target);
+$("f").addEventListener("submit", e => { e.preventDefault(); join(...bestServer()); });
+$("list").addEventListener("click", e => { const b = e.target.closest("button[data-join]"); if (b) join(b.dataset.join, b.dataset.client); });
+function join(target, client = "classic") {
+  target = cleanServer(target); if (!(client in CLIENTS)) client = "classic";
+  if (launched) { location.href = `?name=${encodeURIComponent(nick())}&server=${encodeURIComponent(target)}&client=${client}`; return; }  // switch server: restart the client
+  if (!booted) { pending = [target, client]; say(`Will join ${target} as soon as Linux has started…`); return; }
+  launch(target, client);
 }
 loadServers();
 
@@ -184,19 +189,21 @@ const prog = setInterval(() => { const mb = performance.getEntriesByType("resour
   if (!booted && !pending) say(`Downloading and starting Linux… ${mb.toFixed(1)} MB`); }, 400);
 say("Downloading and starting Linux…");
 const vm = await createKernel({
-  disks: [await openHttpDisk("/xpilot-root.erofs")],          // read lazily with Range requests, mounted read-only
+  // read lazily with Range requests, mounted read-only; the NG and BloodsPilot disks are only read when chosen
+  disks: await Promise.all(["/xpilot-root.erofs", "/xpilot-ng.erofs", "/bloodspilot.erofs"].map(u => openHttpDisk(u))),
   net: wispBackend(WISP),                                       // TCP (meta list) + UDP (game) via our gateway
   display: { width: 1024, height: 768 }, memoryMiB: 256,
 });
 booted = true; clearInterval(prog); window.vm = vm;
 say("Ready. Pick a server and click Join."); $("go").disabled = false;
 const c = $("c"), g = c.getContext("2d"); let frames = 0, drawn = false;
-async function launch(server = "") {
+async function launch(server = "", client = "classic") {
   if (launched) return; launched = true; $("go").disabled = true;
   const NAME = nick();
-  say(server ? `Starting XPilot and joining ${server} as ${NAME}…` : "Starting X and XPilot…");
+  $("badgetxt").textContent = { classic: "XPILOT 4.5.5", ng: "XPILOT NG", bp: "BLOODSPILOT" }[client] || "XPILOT";
+  say(server ? `Starting the ${CLIENTS[client]} client and joining ${server} as ${NAME}…` : `Starting X and the ${CLIENTS[client]} client…`);
   const script = await (await fetch("/start.sh")).text();
-  const r = await vm.exec("sh", ["-s", NAME, server], { input: script });   // start.sh detaches; exec returns
+  const r = await vm.exec("sh", ["-s", NAME, server, client], { input: script });   // start.sh detaches; exec returns
   log(r.stdout.trim(), r.stderr.trim());
   (function draw() { const f = vm.frame(); if (f) { g.putImageData(new ImageData(f.data, f.width, f.height), 0, 0); frames++;
       if (!drawn && f.data.some((v, i) => i % 4 !== 3 && v > 16)) { drawn = true; $("start").classList.add("gone"); $("tools").hidden = false; c.focus(); } }
@@ -204,7 +211,7 @@ async function launch(server = "") {
   setTimeout(() => { if (!drawn) fail("XPilot did not appear on screen. Reload the page to retry."); }, 45000);
   window.__ready = true; log("ready");
 }
-$("go").addEventListener("click", () => launch(""));
+$("go").addEventListener("click", () => launch("", $("client").value === "auto" ? "classic" : $("client").value));
 const hideCard = () => { $("start").classList.add("gone"); c.focus(); };
 $("help").addEventListener("click", () => { $("start").classList.remove("gone");
   say("Join switches server (the client restarts). Click outside this box or press Esc to go back."); $("go").hidden = true; loadServers(); });
@@ -227,6 +234,6 @@ c.addEventListener("mousedown", e => { c.focus(); vm.evdev.moveTo(...pos(e)); vm
 c.addEventListener("mouseup", e => vm.evdev.tabletButton(272 + e.button, false));
 c.addEventListener("contextmenu", e => e.preventDefault());
 window.sh = async (cmd) => (await vm.exec("sh", ["-c", cmd])).stdout;
-if (pending) launch(pending);
-else if (q.has("server") || q.has("name") || q.has("autostart")) launch(cleanServer(q.get("server")));
+if (pending) launch(...pending);
+else if (q.has("server") || q.has("name") || q.has("autostart")) launch(cleanServer(q.get("server")), q.get("client") in CLIENTS ? q.get("client") : "classic");
 </script></body></html>

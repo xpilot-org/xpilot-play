@@ -23,11 +23,11 @@
 	handle {
 		encode zstd gzip
 		root * /srv/play
-		@immutable path /unkernel/* /xpilot-root.erofs
+		@immutable path /unkernel/* /*.erofs
 		header @immutable Cache-Control "public, max-age=86400"
 		header /index.html Cache-Control no-cache
 		header / Cache-Control no-cache
-		# xpilot-root.erofs is application/octet-stream, which encode leaves alone (Range reads stay intact)
+		# the *.erofs disks are application/octet-stream, which encode leaves alone (Range reads stay intact)
 		file_server {
 			precompressed br gzip
 		}
