@@ -72,8 +72,9 @@ body:not(.ingame) #legend,body.ingame #below{visibility:hidden}
 #start h2{max-width:42em;height:1.4em;display:flex;align-items:center;gap:.5em;white-space:nowrap;margin:1em auto .5em;font-size:1em;color:#bfb;font-weight:bold;letter-spacing:.06em}#start h2 small{font-weight:normal;color:#5a5;font-size:1em}#start h2 .hid{color:#3d7a46;cursor:help}
 #list{max-width:42em;margin:0 auto;font-variant-numeric:tabular-nums}
 .grp{margin:0 0 1.6em;background:#06180b99;border-radius:3px;padding-bottom:.35em}
-.grp>header{display:flex;align-items:baseline;gap:.7em;padding:.3em .8em;margin-bottom:.3em;background:#7fdc86;color:#04170a;border-radius:3px 3px 0 0;text-shadow:none}
-.grp>header b{color:#021006;font-size:1em;text-transform:uppercase;letter-spacing:.08em}.grp>header span{color:#2d6b37;font-size:.85em}.grp>header .cnt{margin-left:auto}
+.grp>.gh{display:flex;align-items:baseline;gap:.7em;padding:.3em .8em;margin-bottom:.3em;background:#7fdc86;color:#04170a;border-radius:3px 3px 0 0;text-shadow:none;text-decoration:none;cursor:pointer;transition:background .12s,box-shadow .12s}
+.grp>.gh:hover{background:#9ef0a4;box-shadow:0 0 8px #7fdc8666}.grp>.gh:focus-visible{outline:2px solid #c8ffcc;outline-offset:2px}
+.grp>.gh b{color:#021006;font-size:1em;text-transform:uppercase;letter-spacing:.08em}.grp>.gh span{color:#2d6b37;font-size:.85em}.grp>.gh .cnt{margin-left:auto}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 4.5em 4.5em 6.4em;align-items:center;gap:0 .6em;padding:.35em .8em;margin:0 .3em;border-radius:2px}
 .row:nth-of-type(even){background:#ffffff05}.row:hover{background:#0c2a13}
 .row .n{text-align:right;white-space:nowrap}.row .pl{color:#9f9}.row .pg{color:#5fb36a}
@@ -156,7 +157,9 @@ let joining = "", booted = false, pending = null, timer = 0, known = [], session
 const OVR = q.get("client") in CLIENTS ? q.get("client") : null;   // ?client= override for direct links; the list joins with each family's client
 const BP = /bp|blood/i;                                          // no BloodsPilot server software is known; kept in case one appears
 const family = v => BP.test(v || "") ? "bp" : NG.test(v || "") ? "ng" : "classic";
-const FAMILIES = [["classic", "Classic", "4.5.x"], ["ng", "XPilot NG / TNG", "4.7.x ng, 5.x tng"], ["bp", "BloodsPilot", ""]];
+const FAMILIES = [["classic", "Classic", "4.5.x"], ["ng", "NG / TNG", "4.7.x · 5.x"], ["bp", "BloodsPilot", ""]];
+const ABOUT = { classic: "classic", ng: "ng", bp: "bloodspilot", io: "xpilot-io" };   // anchors in www.xpilot.org/gaming/ (Server Families)
+const about = (f, name) => `href="https://www.xpilot.org/gaming/#${ABOUT[f]}" target="_blank" rel="noopener" title="What are ${name} servers? (www.xpilot.org)"`;
 // Which clients can join which servers, first = default. Based on real joins through play.xpilot.org
 // (classic on 4.5.4/4.5.5/4.7.3ng/5.1.0tng, NG on 4.7.3ng/5.1.0tng, BloodsPilot on 4.5.5/4.7.3ng/5.1.0tng); edit here.
 const COMPAT = [
@@ -186,8 +189,8 @@ const order = new Map();   // stable row order: a server keeps its place across 
 const html = h => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
 function render() {
   const L = $("list");
-  if (!L.firstChild) L.innerHTML = FAMILIES.map(([f, name, vers]) => `<section class="grp" data-f="${f}" aria-label="${name} servers"><header><b>${name}</b><span>${vers ? vers + " · " : ""}${CLIENTS[f]} client</span><span class="cnt"></span></header><div class="rows"></div></section>`).join("")
-    + `<section class="grp ext" aria-label="xpilot.io"><header><b>xpilot.io</b><span>separate game</span></header>
+  if (!L.firstChild) L.innerHTML = FAMILIES.map(([f, name, vers]) => `<section class="grp" data-f="${f}" aria-label="${name} servers"><a class="gh" ${about(f, name)}><b>${name}</b><span>${vers}</span><span class="cnt"></span></a><div class="rows"></div></section>`).join("")
+    + `<section class="grp ext" aria-label="xpilot.io"><a class="gh" ${about("io", "xpilot.io")}><b>xpilot.io</b><span>separate game</span></a>
       <div class="row"><div class="a">A separate, modern remake written from scratch in Rust. Smooth 60&nbsp;Hz play, works on phones, but it runs its own servers and can’t join the ones above.</div><a class="btn" href="https://xpilot.io/" target="_blank" rel="noopener">Open ↗</a></div></section>`;
   for (const [f] of FAMILIES) {
     const sec = L.querySelector(`section[data-f="${f}"]`), box = sec.querySelector(".rows");
