@@ -1,0 +1,14 @@
+node_modules/
+# unpacked upstream source (the tarball in src/ is the source of truth)
+src/xpilot-4.5.5/
+# build outputs
+phase2/arm64/out/
+phase2/image/out/
+phase2/proto/data.img
+phase2/proto/data.img.*
+phase2/proto/trace-out/
+deploy/site/
+deploy/.env
+*.rgba
+*.log
+.DS_Store
