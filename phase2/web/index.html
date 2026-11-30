@@ -49,7 +49,7 @@ button:disabled{background:#555;cursor:wait}button:focus-visible,input:focus-vis
 #list td{padding:5px 6px;border-bottom:1px solid #1c1c1c;vertical-align:middle}#list td.n{text-align:right;white-space:nowrap}
 #list tr.own td{background:#0d1a30}#list .map{color:#fff;font-weight:bold}#list .host{color:#888;font-size:12px;word-break:break-all}
 .tag{display:inline-block;font-size:11px;padding:0 5px;margin-left:6px;border:1px solid #fa0;color:#fa0;vertical-align:1px}
-#list button{padding:4px 12px}#list .who{color:#9cf;font-size:12px}#list .pl{display:none}
+#list button{padding:4px 12px}#list .note{font-size:11px;color:#999}#list tr.off td{color:#666}#list tr.off .map{color:#777}#list .why{font-size:12px;color:#888}#list .who{color:#9cf;font-size:12px}#list .pl{display:none}
 #listnote{color:#999;font-size:13px;margin:6px 0}
 @media (max-width:560px){#list thead{display:none}#list tr{display:grid;grid-template-columns:1fr auto;padding:6px 0;border-bottom:1px solid #222}
   #list td{border:0;padding:1px 4px}#list td.n,#list td.v{display:inline;text-align:left;font-size:12px;color:#aaa}#list td.j{grid-row:1/span 3;grid-column:2;align-self:center}#list .pl{display:inline}#list tr.own{background:#0d1a30}#list tr.own td{background:none}}
@@ -116,25 +116,32 @@ if (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)"
 const OWN = /(^|\.)xpilot\.org$|^157\.230\.15\.236$/;           // our hosted server(s)
 const BETA = /\b(beta|test|testing|dev)\b/i;
 let launched = false, booted = false, pending = null, timer = 0;
+const NG = /ng$/i;                                               // XPilot NG / TNG servers (polygon maps)
 function row(s) {
   const own = OWN.test(s.host) || OWN.test(s.join || ""), beta = BETA.test(`${s.map} ${s.host} ${s.version}`);
+  const ok = s.compatible !== false, ng = NG.test(s.version);
   const target = `${s.join || s.host}:${s.port}`, who = s.players.length ? s.players.join(", ") : "";
-  return `<tr class="${own ? "own" : ""}"><td><span class="map">${esc(s.map)}</span>${own ? '<span class="tag">official</span>' : ""}${beta ? '<span class="tag">beta</span>' : ""}
-    <div class="host">${esc(s.host)}:${s.port}</div>${who ? `<div class="who">${esc(who)}</div>` : ""}</td>
-    <td class="n">${s.users} / ${s.bases}<span class="pl"> players</span>${s.queue ? ` (+${s.queue} queued)` : ""}</td><td class="v">${esc(s.version)}</td>
-    <td class="j"><button data-join="${esc(target)}" aria-label="Join ${esc(s.map)} on ${esc(s.host)}">Join</button></td></tr>`;
+  const ver = esc(s.version) + (ng && ok ? `<div class="note" title="XPilot NG server: it accepts this classic client, but polygon walls are drawn approximately.">walls approximate</div>` : "");
+  return `<tr class="${own ? "own" : ""}${ok ? "" : " off"}"${ok ? "" : ` title="${esc(s.reason || "not compatible")}"`}><td><span class="map">${esc(s.map)}</span>${own ? '<span class="tag">official</span>' : ""}${beta ? '<span class="tag">beta</span>' : ""}
+    <div class="host">${esc(s.host)}:${s.port}${s.rtt != null ? ` &middot; ${s.rtt} ms from relay` : ""}</div>${who ? `<div class="who">${esc(who)}</div>` : ""}</td>
+    <td class="n">${s.users} / ${s.bases}<span class="pl"> players</span>${s.queue ? ` (+${s.queue} queued)` : ""}</td><td class="v">${ver}</td>
+    <td class="j">${ok ? `<button data-join="${esc(target)}" aria-label="Join ${esc(s.map)} on ${esc(s.host)}">Join</button>` : `<span class="why">${esc(s.reason || "not compatible")}</span>`}</td></tr>`;
 }
 async function loadServers() {
   clearTimeout(timer); timer = setTimeout(loadServers, 30000);
   if ($("start").classList.contains("gone")) return;
   try {
     const r = await fetch("/servers.json", { cache: "no-cache" }); if (!r.ok) throw new Error(r.status);
-    const { servers = [], age } = await r.json();
-    const rank = s => (OWN.test(s.host) || OWN.test(s.join || "") || BETA.test(`${s.map} ${s.host} ${s.version}`) ? 1e6 : 0) + s.users * 1000 + s.bases;
+    const { servers: all = [] } = await r.json();
+    const servers = all.filter(s => s.reachable !== false), hidden = all.length - servers.length;
+    const rank = s => (s.compatible !== false ? 1e7 : 0) + (OWN.test(s.host) || OWN.test(s.join || "") || BETA.test(`${s.map} ${s.host} ${s.version}`) ? 1e6 : 0)
+      + (NG.test(s.version) ? 0 : 1e5) + s.users * 1000 + s.bases;
     servers.sort((a, b) => rank(b) - rank(a));
     $("list").tBodies[0].innerHTML = servers.map(row).join("");
     $("list").hidden = !servers.length;
-    $("listnote").textContent = servers.length ? "Official and beta servers first, then by players. 4.5.x servers fit this client best." : "No servers are listed on the meta server right now. Try again in a minute, or open the in-game server browser.";
+    $("listnote").textContent = (servers.length ? "Servers that answered just now. Official servers first, then classic before NG, then by players." :
+      "No reachable servers right now. Try again in a minute, or open the in-game server browser.") +
+      (hidden ? ` ${hidden} listed server${hidden > 1 ? "s" : ""} did not answer and ${hidden > 1 ? "are" : "is"} hidden.` : "");
     $("age").textContent = servers.length ? `${servers.length} online` : "";
   } catch (e) {
     $("list").hidden = true;

@@ -1,14 +1,31 @@
 // Destination policy for the XPilot Wisp gateway.
 //   TCP: only the meta server(s), ports 4400-4402 (server list).
-//   UDP: only hosts the meta server currently lists (+ STATIC_HOSTS), ports 1024-65535
+//   UDP: only hosts the meta server currently lists AND that answer a contact probe (+ STATIC_HOSTS), ports 1024-65535
 //        (servers hand each client an ephemeral UDP port after the 15345 contact).
 // The list is refreshed from the meta server every REFRESH_SECS; entries live for 2 refreshes.
 import net from "node:net";
 import dns from "node:dns/promises";
+import dgram from "node:dgram";
+
+// The 4.5.5 client's first datagram (CONTACT_pack): magic 0x4501F4ED, real name, port, packet type.
+// The server answers magic, reply_to, status: 0 = SUCCESS (accepts this client), 0x0C = E_VERSION.
+// Ported from the server's Contact() in xpilot src/server/contact.c (same idea as the meta's --probe).
+export const CONTACT_PACKET = Buffer.from([0x45, 0x01, 0xf4, 0xed, ...Buffer.from("probe\0"), 0, 0, 0x31]);
+export function contactProbe(host, port, timeoutMs = 2000, tries = 2) {
+  return new Promise(res => {
+    const s = dgram.createSocket("udp4"); const t0 = Date.now(); let n = 0, done = false;
+    const end = r => { if (done) return; done = true; clearInterval(iv); clearTimeout(to); try { s.close(); } catch {} res(r); };
+    s.on("message", m => { if (m.length >= 6 && m.readUInt16BE(2) === 0xf4ed) end({ status: m[5], rtt: Date.now() - t0, version: m.readUInt16BE(0).toString(16) }); });
+    s.on("error", () => end(null));
+    const send = () => { if (n++ < tries) s.send(CONTACT_PACKET, port, host, () => {}); };
+    s.bind(0, () => { send(); }); const iv = setInterval(send, timeoutMs / tries); const to = setTimeout(() => end(null), timeoutMs);
+  });
+}
 
 // meta: the list source "host:port"; metaAliases: other meta names the client may also try
 // (the 4.5.5 client falls back to meta2.xpilot.org) -- TCP to them is allowed too.
-export function createAllowlist({ meta = "meta.xpilot.org:4401", metaAliases = ["meta2.xpilot.org"], staticHosts = [], pins = {}, refreshSecs = 60, log = console.log } = {}) {
+export function createAllowlist({ meta = "meta.xpilot.org:4401", metaAliases = ["meta2.xpilot.org"], staticHosts = [], pins = {}, refreshSecs = 60, log = console.log,
+  probe = contactProbe, probeEverySecs = 60, probeTimeoutMs = 2000 } = {}) {
   const [metaHost, metaPort] = meta.split(":");
   const metaNames = new Set([metaHost, ...metaAliases].map(h => h.toLowerCase()));
   const metaIPs = new Set();
@@ -26,21 +43,41 @@ export function createAllowlist({ meta = "meta.xpilot.org:4401", metaAliases = [
       s.on("data", d => buf += d); s.on("error", rej); s.on("close", () => res(buf));
     });
   }
+  // Reachability + compatibility: every listed server gets the same UDP contact packet the 4.5.5 client
+  // sends first; its reply status says whether it accepts this client version. Servers that never answered
+  // in the last LIVE_MS are hidden from /servers.json and not allowlisted.
+  const probes = new Map();                  // "ip:port" -> { at, lastOk, status, rtt, version }
+  const LIVE_MS = 5 * 60 * 1000;
+  async function probeAll(list) {
+    const now = Date.now();
+    await Promise.all(list.map(async v => {
+      const k = `${v.join}:${v.port}`; let p = probes.get(k);
+      if (!p || now - p.at > probeEverySecs * 1000) {
+        const r = await probe(v.join, v.port, probeTimeoutMs);
+        p = { ...(p || {}), at: now, ...(r ? { lastOk: now, status: r.status, rtt: r.rtt, version: r.version } : {}) };
+        probes.set(k, p);
+      }
+      v.reachable = !!p.lastOk && now - p.lastOk < LIVE_MS;
+      v.compatible = v.reachable && p.status === 0;
+      v.rtt = v.reachable ? p.rtt : null;
+      v.reason = !v.reachable ? "no reply from server" : p.status === 0 ? "" : p.status === 0x0C ? "rejects the 4.5.5 client (version)" : `refused (status ${p.status})`;
+    }));
+    for (const [k, p] of probes) if (now - p.at > LIVE_MS * 2) probes.delete(k);
+  }
   async function refresh() {
     try {
-      const text = await fetchList(); const exp = Date.now() + Math.max(2 * refreshSecs, 180) * 1000; let n = 0; const list = [];
+      const text = await fetchList(); const exp = Date.now() + Math.max(2 * refreshSecs, 180) * 1000; const list = [];
       for (const line of text.split("\n")) {
-        const f = line.trim().split(":"); if (f.length < 10) continue;
-        if (f.length >= 18) list.push(parseServer(f));
-        add(f[1], exp); if (net.isIPv4(f[f.length - 3])) add(f[f.length - 3], exp); n++;
-        if (!net.isIP(f[1])) resolve(f[1]).then(ip => add(ip, exp)).catch(() => {});
+        const f = line.trim().split(":"); if (f.length >= 18) list.push(parseServer(f));
       }
-      for (const [h, e] of udp) if (e < Date.now()) udp.delete(h);
       // join target: the address the client should contact. Resolved here so the guest needs no DNS and
       // a name that only resolves privately (e.g. "gombert.local") falls back to the address the meta saw.
-      await Promise.all(list.map(async v => { try { v.join = await resolve(v.host); if (!isPublic(v.join)) throw 0; } catch { v.join = net.isIPv4(v.ip) ? v.ip : v.host; } add(v.join, exp); }));
+      await Promise.all(list.map(async v => { try { v.join = await resolve(v.host); if (!isPublic(v.join)) throw 0; } catch { v.join = net.isIPv4(v.ip) ? v.ip : v.host; } }));
+      await probeAll(list);
+      for (const v of list) if (v.reachable) { add(v.join, exp); add(v.host, exp); }   // only servers that answer
+      for (const [h, e] of udp) if (e < Date.now()) udp.delete(h);
       servers = list; listedAt = Date.now();
-      log(`[allowlist] ${n} servers from ${meta}; ${udp.size} UDP destinations`);
+      log(`[allowlist] ${list.length} servers from ${meta}: ${list.filter(v => v.reachable).length} reachable, ${list.filter(v => v.compatible).length} accept 4.5.5; ${udp.size} UDP destinations`);
     } catch (e) { log(`[allowlist] meta refresh failed: ${e.message} (keeping ${udp.size})`); }
   }
   const forever = Number.MAX_SAFE_INTEGER;

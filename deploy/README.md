@@ -17,7 +17,7 @@ part of this project); DNS records and the NAT unit are in xpilot-org/xpilot-inf
 | Service | Role | Limits |
 |---|---|---|
 | `caddy` | TLS (automatic ACME) for `play.xpilot.org` and `wisp.xpilot.org`; serves the phase-2 site (`site/`, HTTP Range, COOP/COEP, precompressed wasm) and proxies `/stream/` to the broker | 96 MiB |
-| `gateway` | phase-2 Wisp gateway: TCP only to the meta server (4400-4402), UDP only to hosts the meta server lists (refreshed every 60 s), Origin = `https://play.xpilot.org`, 4 connections per IP, 16 streams per connection | 128 MiB, 0.5 CPU |
+| `gateway` | phase-2 Wisp gateway: TCP only to the meta server (4400-4402), UDP only to hosts the meta server lists that answer a 4.5.5 contact probe (list refreshed every 20 s, probes every 60 s), Origin = `https://play.xpilot.org`, 4 connections per IP, 16 streams per connection | 128 MiB, 0.5 CPU |
 | `broker` | phase-1 seats: one `xpilot-play-seat` container per player (Xvfb + x11vnc + noVNC), `MAX_SESSIONS=2`, 90 s idle reaper | 64 MiB (+ 256 MiB / 1 CPU cap per seat) |
 
 The existing meta server (4400-4402) and classic game server (15345 + its UDP ports) are untouched;
