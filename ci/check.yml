@@ -1,0 +1,33 @@
+# GitHub Actions workflow, kept here until the publishing token has the `workflow` scope.
+# To enable: git mv ci/check.yml .github/workflows/check.yml
+name: check
+on: [push, pull_request]
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: install (pinned)
+        working-directory: phase2
+        run: npm ci --ignore-scripts
+      - name: syntax
+        run: |
+          for f in phase1/broker/broker.mjs phase2/gateway/*.mjs phase2/test/*.mjs phase2/image/*.mjs; do node --check "$f"; done
+          sh -n phase2/web/start.sh phase2/image/collect.sh phase2/image/packages.sh deploy/stage-site.sh
+          bash -n phase1/entrypoint.sh phase2/image/build-image.sh
+      - name: allowlist against the live meta server
+        working-directory: phase2
+        run: node test/allowlist.test.mjs
+        continue-on-error: true     # meta.xpilot.org may be down
+      - name: build phase-1 images
+        working-directory: phase1
+        run: docker compose --profile build build
+      - name: compose files parse
+        working-directory: deploy
+        run: docker compose -f compose.yaml config -q && docker compose -f compose.yaml -f compose.local.yaml config -q
+      - name: secret scan
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.2 dir /repo --no-banner --redact
