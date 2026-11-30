@@ -192,7 +192,7 @@ function render() {
   const L = $("list");
   if (!L.firstChild) L.innerHTML = FAMILIES.map(([f, name, vers]) => `<section class="grp" data-f="${f}" aria-label="${name} servers"><a class="gh" ${about(f, name)}><b>${name}</b><span>${vers}</span><span class="cnt"></span></a><div class="rows"></div></section>`).join("")
     + `<section class="grp ext" aria-label="xpilot.io"><a class="gh" ${about("io", "xpilot.io")}><b>xpilot.io</b><span>separate game</span></a>
-      <div class="row"><div class="a">A separate, modern remake written from scratch in Rust. Smooth 60&nbsp;Hz play, works on phones, but it runs its own servers and can’t join the ones above.</div><a class="btn" href="https://xpilot.io/" target="_blank" rel="noopener">Open ↗</a></div></section>`;
+      <div class="row"><div class="a">A separate remake written from scratch in Rust. Smooth 60&nbsp;Hz play and works on phones, but no power-ups or items, and it runs its own servers, so it can’t join the ones above.</div><a class="btn" href="https://xpilot.io/" target="_blank" rel="noopener">Open ↗</a></div></section>`;
   for (const [f] of FAMILIES) {
     const sec = L.querySelector(`section[data-f="${f}"]`), box = sec.querySelector(".rows");
     const list = known.filter(s => family(s.version) === f);
