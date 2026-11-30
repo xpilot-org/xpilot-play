@@ -30,6 +30,7 @@ services:
       ORIGINS: https://${PLAY_HOST:-play.xpilot.org}
       TRUST_PROXY: 172.31.0.10                  # believe X-Forwarded-For from Caddy only
       META: ${META:-meta.xpilot.org:4401}
+      REFRESH_SECS: "20"                        # meta list refresh (allowlist + /servers.json)
       STATIC_HOSTS: ${STATIC_HOSTS:-}           # e.g. the droplet's own game server if it is not on meta
       MAX_CONN_PER_IP: "4"
       DNS_OVERRIDE: ${DNS_OVERRIDE:-}           # name=ip,... e.g. reach the local meta without hairpinning

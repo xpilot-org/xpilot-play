@@ -52,6 +52,11 @@ function resolveFile(url) {
   return path.join(ROOT, url === "/" ? "index.html" : path.normalize(url));
 }
 const srv = http.createServer((req, res) => {
+  if (req.url === "/servers.json") {           // the meta list the allowlist already holds (Caddy maps play.xpilot.org/servers.json here)
+    const { servers, listedAt } = allow.servers;
+    res.writeHead(listedAt ? 200 : 503, { "content-type": "application/json", "cache-control": "public, max-age=15", "access-control-allow-origin": "*" });
+    return res.end(JSON.stringify({ meta: env.META || "meta.xpilot.org:4401", age: listedAt ? Math.round((Date.now() - listedAt) / 1000) : null, servers }));
+  }
   if (env.STATIC === "0") { res.writeHead(200, { "content-type": "text/plain" }); return res.end(`xpilot wisp gateway; ${allow.size} UDP destinations\n`); }
   const url = decodeURIComponent(new URL(req.url, "http://x").pathname);
   if (url.includes("..")) { res.writeHead(400); return res.end(); }

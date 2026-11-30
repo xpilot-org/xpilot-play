@@ -16,6 +16,11 @@
 		reverse_proxy broker:8080
 	}
 
+	# live server list for the start screen (the gateway's cached meta list, refreshed every REFRESH_SECS)
+	handle /servers.json {
+		reverse_proxy gateway:8090
+	}
+
 	# phase 2: Linux-in-wasm client; files from ./stage-site.sh
 	handle {
 		encode zstd gzip   # not on /stream/: it would buffer the noVNC WebSocket
