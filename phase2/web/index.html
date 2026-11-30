@@ -222,19 +222,21 @@ async function measureRelay() {
   let best = Infinity;
   for (let i = 0; i < 3; i++) {
     const url = `/start.sh?rtt=${Date.now()}${i}`, t0 = performance.now();
-    try { await fetch(url, { method: "HEAD", cache: "no-store" }); } catch { continue; }
+    try { await fetch(url, { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(2000) }); } catch { continue; }
     const e = performance.getEntriesByName(new URL(url, location.href).href).pop();
     const ms = e && e.responseStart > 0 && e.requestStart > 0 ? e.responseStart - e.requestStart : performance.now() - t0;
     best = Math.min(best, ms);
   }
   performance.clearResourceTimings?.();
   if (best < Infinity) relayRtt = Math.max(1, Math.round(best));
+  if (known.length) render();   // ping cells only (fixed width, updated in place)
 }
 async function loadServers() {
   clearTimeout(timer); timer = setTimeout(loadServers, 30000);
   if (start.classList.contains("gone")) return;
   try {
-    const [r] = await Promise.all([fetch("/servers.json", { cache: "no-cache" }), measureRelay()]); if (!r.ok) throw new Error(r.status);
+    measureRelay();
+    const r = await fetch("/servers.json", { cache: "no-cache" }); if (!r.ok) throw new Error(r.status);
     const { servers: all = [] } = await r.json();
     const servers = all.filter(s => s.reachable !== false), hidden = all.length - servers.length;
     const rank = s => (s.compatible !== false ? 1e7 : 0) + (OWN.test(s.host) || OWN.test(s.join || "") || BETA.test(`${s.map} ${s.host} ${s.version}`) ? 1e6 : 0) + s.users * 1000 + s.bases;
