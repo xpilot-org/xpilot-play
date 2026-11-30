@@ -1,0 +1,18 @@
+# Local smoke test of the production stack on plain HTTP (no TLS, no real DNS):
+#   PLAY_HOST=http://localhost:18080 WISP_HOST=http://localhost:18081 \
+#   docker compose -f compose.yaml -f compose.local.yaml up -d --build
+services:
+  caddy:
+    ports: !override ["127.0.0.1:18080:18080", "127.0.0.1:18081:18081"]
+  gateway:
+    environment:
+      ORIGINS: http://localhost:18080
+      DNS_OVERRIDE: ${DNS_OVERRIDE:-}
+      ALLOW_PRIVATE: ${ALLOW_PRIVATE:-0}
+      WISP_LOG: ${WISP_LOG:-}
+    networks: [front, xpilot]
+  broker:
+    environment:
+      XPILOT_ARGS: ${XPILOT_ARGS:--join server}
+networks:
+  xpilot: { external: true }

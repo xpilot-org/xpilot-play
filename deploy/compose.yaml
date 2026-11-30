@@ -1,0 +1,66 @@
+# xpilot-play production stack for the droplet (NOT deployed yet; see deploy/README.md).
+#   play.xpilot.org  -> Caddy: phase-2 static site (unkernel + guest image) at /, phase-1 broker at /stream/
+#   wisp.xpilot.org  -> Caddy -> phase-2 Wisp gateway (meta-listed hosts only)
+# The meta server and the classic game server keep running as they are; nothing here binds 4400-4402 or 15345.
+name: xpilot-play
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv/play:ro                     # filled by ./stage-site.sh
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      PLAY_HOST: ${PLAY_HOST:-play.xpilot.org}
+      WISP_HOST: ${WISP_HOST:-wisp.xpilot.org}
+    networks: { front: { ipv4_address: 172.31.0.10 } }
+    mem_limit: 96m
+
+  gateway:                                      # phase 2: Wisp -> real TCP (meta list) / UDP (game)
+    build: { context: .., dockerfile: deploy/gateway.Dockerfile }
+    image: xpilot-play-gateway:latest
+    restart: unless-stopped
+    environment:
+      STATIC: "0"                               # Caddy serves the files
+      PORT: "8090"
+      ORIGINS: https://${PLAY_HOST:-play.xpilot.org}
+      TRUST_PROXY: 172.31.0.10                  # believe X-Forwarded-For from Caddy only
+      META: ${META:-meta.xpilot.org:4401}
+      STATIC_HOSTS: ${STATIC_HOSTS:-}           # e.g. the droplet's own game server if it is not on meta
+      MAX_CONN_PER_IP: "4"
+    networks: [front]
+    mem_limit: 128m
+    cpus: 0.5
+
+  broker:                                       # phase 1: one streamed X11 client container per player
+    image: node:24-alpine
+    restart: unless-stopped
+    command: ["node", "/app/broker.mjs"]
+    volumes:
+      - ../phase1/broker:/app:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      IMAGE: xpilot-browser-web:4.5.5
+      NETWORK: xpilot-play_front
+      BASE_PATH: /stream/
+      MAX_SESSIONS: ${MAX_SESSIONS:-2}          # 1 vCPU / 1 GB droplet: 2 seats (see README)
+      IDLE_SECS: "90"
+      XPILOT_ARGS: ${XPILOT_ARGS:-}             # "" = welcome screen with the meta list; or "-join <host>"
+      EXTRA_HOSTS: ${EXTRA_HOSTS:-}
+    networks: [front]
+    mem_limit: 64m
+
+  web-image:                                    # build-only: the per-player session image
+    build: { context: ../phase1, target: web, additional_contexts: { xpsrc: ../src } }
+    image: xpilot-browser-web:4.5.5
+    profiles: [build]
+
+networks:
+  front:
+    ipam: { config: [{ subnet: 172.31.0.0/24 }] }
+volumes:
+  caddy_data: {}
+  caddy_config: {}

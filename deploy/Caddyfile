@@ -1,0 +1,41 @@
+# TLS: automatic (Let's Encrypt / ZeroSSL, HTTP-01) once DNS for both names points at the droplet.
+# Optional ACME account email: add a global block  { email you@example.org }
+
+{$PLAY_HOST} {
+	encode zstd gzip
+	header {
+		Cross-Origin-Opener-Policy same-origin
+		Cross-Origin-Embedder-Policy require-corp
+		Referrer-Policy no-referrer
+		X-Content-Type-Options nosniff
+		-Server
+	}
+
+	# phase 1: streamed client (noVNC) via the session broker
+	redir /stream /stream/
+	handle_path /stream/* {
+		reverse_proxy broker:8080
+	}
+
+	# phase 2: Linux-in-wasm client; files from ./stage-site.sh
+	handle {
+		root * /srv/play
+		@immutable path /unkernel/* /xpilot-root.erofs
+		header @immutable Cache-Control "public, max-age=86400"
+		header /index.html Cache-Control no-cache
+		header / Cache-Control no-cache
+		# xpilot-root.erofs is application/octet-stream, which encode leaves alone (Range reads stay intact)
+		file_server {
+			precompressed br gzip
+		}
+	}
+}
+
+{$WISP_HOST} {
+	handle /wisp/* {
+		reverse_proxy gateway:8090
+	}
+	handle {
+		respond "xpilot wisp gateway" 200
+	}
+}
