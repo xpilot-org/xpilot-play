@@ -71,10 +71,10 @@ body:not(.ingame) #legend,body.ingame #info{display:none}
 @keyframes pulse{to{border-color:#9f9;box-shadow:0 0 .6em #6f66}}
 #bar{position:absolute;left:calc(var(--sp) + 3%);right:calc(var(--sp) + 3%);bottom:calc(var(--sp) + 2.5%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:.4em;pointer-events:none;
   font:clamp(10px,1.15vw,14px)/1.35 "DejaVu Sans Mono",Menlo,Consolas,monospace}
-#bar p,#bar div{margin:0;padding:.35em .9em;background:#010602ee;border:1px solid #2f6f3a;text-align:center;box-shadow:0 0 1em #000}
+#bar p,#bar div{width:min(100%,44em);box-sizing:border-box;margin:0;padding:.35em .9em;background:#010602ee;border:1px solid #2f6f3a;text-align:center;box-shadow:0 0 1em #000}
 #status{color:#9f9;text-shadow:0 0 .35em #3f34}#status.err{color:#f88;border-color:#7a2f2f;text-shadow:0 0 .35em #f334}
 #warn{color:#fc6;border-color:#6f5a2a!important}
-#start h2{max-width:42em;margin:1em auto .5em;font-size:1em;color:#bfb;font-weight:bold;letter-spacing:.06em}#start h2 small{font-weight:normal;color:#5a5;font-size:1em}#start h2 .hid{color:#3d7a46;cursor:help}
+#start h2{max-width:42em;height:1.4em;line-height:1.4em;white-space:nowrap;margin:1em auto .5em;font-size:1em;color:#bfb;font-weight:bold;letter-spacing:.06em}#start h2 small{font-weight:normal;color:#5a5;font-size:1em}#start h2 .hid{color:#3d7a46;cursor:help}
 #list{max-width:42em;margin:0 auto;font-variant-numeric:tabular-nums}
 .grp{margin:0 0 1.6em;background:#06180b99;border-radius:3px;padding-bottom:.35em}
 .grp>header{display:flex;align-items:baseline;gap:.7em;padding:.55em .8em .4em}
@@ -296,8 +296,8 @@ ws.onopen = () => { clearTimeout(relayT); ws.close(); };
 ws.onerror = () => { if (warn.hidden) warnMsg("The game relay is not reachable right now, so joining will fail. Try again in a few minutes."); };
 // Download + boot while the player picks a name and a server.
 const prog = setInterval(() => { const mb = performance.getEntriesByType("resource").reduce((n, r) => n + (r.transferSize || 0), 0) / 1e6;
-  if (!booted && !pending) say(`Loading… ${mb.toFixed(1)} MB`); }, 400);
-say("Loading…");
+  if (!booted && !pending) say(`Loading… ${mb.toFixed(1).padStart(4, "\u2007")} MB`); }, 400);
+say("Loading… \u20070.0 MB");
 const vm = await createKernel({
   // read lazily with Range requests, mounted read-only; the NG and BloodsPilot disks are only read when chosen
   disks: await Promise.all(["/xpilot-root.erofs", "/xpilot-ng.erofs", "/bloodspilot.erofs"].map(u => openHttpDisk(u))),
