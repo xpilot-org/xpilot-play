@@ -2,6 +2,7 @@
 #   play.xpilot.org  -> Caddy: phase-2 static site (unkernel + guest image) at /, phase-1 broker at /stream/
 #   wisp.xpilot.org  -> Caddy -> phase-2 Wisp gateway (meta-listed hosts only)
 # The meta server and the classic game server keep running as they are; nothing here binds 4400-4402 or 15345.
+# Seat image: docker compose -f compose.build.yaml build  (BuildKit/compose >= 2.17; or build elsewhere and docker load)
 name: xpilot-play
 services:
   caddy:
@@ -53,11 +54,6 @@ services:
       EXTRA_HOSTS: ${EXTRA_HOSTS:-}
     networks: [front]
     mem_limit: 64m
-
-  web-image:                                    # build-only: the per-player session image
-    build: { context: ../phase1, target: web, additional_contexts: { xpsrc: ../src } }
-    image: xpilot-play-seat:4.5.5
-    profiles: [build]
 
 networks:
   front:

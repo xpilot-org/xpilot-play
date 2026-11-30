@@ -30,7 +30,7 @@ Firefox 153+, Safari 27+). `https://play.xpilot.org/stream/` = phase 1 fallback 
 4. Copy the repo (with `deploy/site/`) to the droplet, then there:
    ```sh
    cd deploy && cp .env.example .env
-   docker compose --profile build build web-image      # phase-1 seat image (compiles XPilot, ~3 min)
+   docker compose -f compose.build.yaml build          # phase-1 seat image (compiles XPilot, ~3 min)
    docker compose up -d --build
    ```
    On a 1 GB droplet build images elsewhere and `docker save | ssh droplet docker load` if memory is tight.

@@ -1,0 +1,6 @@
+# Build-only: the phase-1 seat image the broker launches (needs compose >= 2.17 for additional_contexts).
+#   docker compose -f compose.build.yaml build
+services:
+  web-image:
+    build: { context: ../phase1, target: web, additional_contexts: { xpsrc: ../src } }
+    image: xpilot-play-seat:4.5.5
