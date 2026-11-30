@@ -1,6 +1,17 @@
 # Deploying xpilot-play (droplet)
 
-**Status: prepared, not deployed.** Nothing here has been run against the droplet or DNS.
+**Status: live since 2026-11-30** at https://play.xpilot.org (phase 2), https://play.xpilot.org/stream/
+(phase 1, 2 seats) and wss://wisp.xpilot.org/wisp/ (gateway), on the xpilot.org droplet in
+`/opt/xpilot/play` (compose project `xpilot-play`; `.env` sets `GATEWAY_TAG`, `DNS_OVERRIDE` and
+`EXTRA_HOSTS` so meta.xpilot.org resolves to the droplet's own address).
+
+**Local game server on the same host:** the classic `xpilots` runs with host networking, so it answers
+containers from the Docker bridge address and they never see the reply. xpilot-infra's
+`host/xpilot-play-nat.service` adds `iptables -t nat PREROUTING -s 172.16.0.0/12 -d <public IP> -p udp
+--dports 15345,15400:15415 -j REDIRECT`, which makes conntrack rewrite the reply source.
+
+**Rollback:** `cd /opt/xpilot/play/deploy && docker compose down` (the meta and game server are not
+part of this project); DNS records and the NAT unit are in xpilot-org/xpilot-infra.
 
 ## What runs
 | Service | Role | Limits |
