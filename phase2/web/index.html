@@ -33,7 +33,7 @@ body{background:radial-gradient(ellipse at 50% 40%,#2a2c33 0,#0b0c10 70%)}
   font:bold clamp(9px,1.1vw,13px) Helvetica,Arial,sans-serif;letter-spacing:.2em;color:#6b6556;text-shadow:0 1px 0 #fff8;pointer-events:none}
 #led{width:8px;height:8px;border-radius:50%;background:#3d3;box-shadow:0 0 6px #3f3}
 /* beside the monitor: description, requirements and links on the list; the key legend in a game */
-#side{width:188px;flex:none;font:12px/1.5 Helvetica,Arial,sans-serif;color:#9aa3b5}
+#side{width:188px;height:20em;display:flex;flex-direction:column;justify-content:center;flex:none;font:12px/1.5 Helvetica,Arial,sans-serif;color:#9aa3b5}
 #info p{margin:0 0 12px}#info .desc{color:#cfd5e2;font-size:13px}#info a,#info button{all:unset;color:#8fa8ff;text-decoration:underline;cursor:pointer}
 #info a:focus-visible,#info button:focus-visible{outline:2px solid #fff}#info button:disabled{opacity:.5;cursor:wait}#info span[title]{cursor:help}
 #legend{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:center}
@@ -52,7 +52,7 @@ body:not(.ingame) #legend,body.ingame #info{display:none}
 #log{position:fixed;bottom:0;left:0;right:0;max-height:30%;overflow:auto;background:#000c;white-space:pre-wrap;padding:4px;display:none;z-index:7}
 #log.show{display:block}
 /* the server list: shown IN the monitor's screen, exactly where the game picture is (phosphor terminal look) */
-#start{position:absolute;inset:var(--sp);border-radius:var(--rad);overflow:auto;z-index:1;container-type:size;scrollbar-width:thin;scrollbar-color:#2a5a32 #000;
+#start{position:absolute;inset:var(--sp);border-radius:var(--rad);overflow:auto;scrollbar-gutter:stable both-edges;z-index:1;container-type:size;scrollbar-width:thin;scrollbar-color:#2a5a32 #000;
   background:radial-gradient(ellipse at 50% 40%,#04120a 0,#010402 75%);color:#8f8;text-shadow:0 0 .35em #3f34}
 #start.gone{display:none}
 #card{box-sizing:border-box;min-height:100%;padding:2.4cqh 3cqw;font:clamp(10px,1.55cqw,15px)/1.3 "DejaVu Sans Mono",Menlo,Consolas,monospace}
