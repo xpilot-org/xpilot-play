@@ -37,13 +37,13 @@ body.crt #badge{display:flex;position:absolute;left:clamp(14px,3vw,40px);right:c
 #card{max-width:760px;margin:5vh auto 16px;padding:20px 24px;border:1px dashed #4a7dff;background:#000;box-sizing:border-box}
 h1{color:#4c3;font-size:22px;margin:0 0 4px}h2{color:#4c3;font-size:17px;margin:18px 0 6px}.sub{color:#fa0;font-style:italic;margin:0 0 14px}
 a{color:#4a7dff}label{font-weight:bold}
-#f{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#f{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:6px 0 4px}
 input,select{font:inherit;padding:6px 8px;background:#111;color:#fff;border:1px solid #888}#name{width:12em}
 button{font:inherit;font-weight:bold;padding:7px 14px;background:#f83820;color:#fff;border:1px solid #fff;cursor:pointer;margin:0}
 button.alt{background:#111;border-color:#888}
 button:disabled{background:#555;cursor:wait}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #req{color:#bbb;font-size:13px;margin:0 0 12px}
-#status{margin:10px 0 0;color:#9cf;min-height:1.3em}#warn{color:#fa0}#warn:empty{display:none}
+#status{text-align:center;margin:10px 0 0;color:#9cf;min-height:1.3em}#warn{color:#fa0}#warn:empty{display:none}
 /* server list: a table on wide screens, stacked rows on phones */
 #list{width:100%;border-collapse:collapse;font-size:14px}#list th{text-align:left;color:#999;font-weight:normal;padding:3px 6px;border-bottom:1px solid #333}
 #list td{padding:5px 6px;border-bottom:1px solid #1c1c1c;vertical-align:middle}#list td.n{text-align:right;white-space:nowrap}
@@ -69,6 +69,7 @@ small{color:#999}
 <p id="warn"></p>
 <form id="f"><label for="name">Pilot name</label>
 <input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="your pilot name">
+<button id="quick" type="submit" title="Join the reachable server with free slots and the lowest ping (from our relay); prefers servers with players">Join first available</button>
 </form>
 <div id="status" aria-live="polite">Loading…</div>
 <h2>Servers <small id="age"></small></h2>
@@ -115,7 +116,16 @@ if (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)"
 // ---- live server list (play.xpilot.org/servers.json: the meta list the relay already uses as its allowlist) ----
 const OWN = /(^|\.)xpilot\.org$|^157\.230\.15\.236$/;           // our hosted server(s)
 const BETA = /\b(beta|test|testing|dev)\b/i;
-let launched = false, booted = false, pending = null, timer = 0;
+let launched = false, booted = false, pending = null, timer = 0, known = [];
+// "Join first available": reachable, compatible, free slots; lowest relay ping (the game traffic goes through
+// the relay, so that is the path that matters), servers with players count as 40 ms closer, NG servers 30 ms
+// further (walls are approximate in the classic client). Falls back to our Tournament server.
+function bestServer() {
+  const c = known.filter(s => s.reachable !== false && s.compatible !== false && s.users < s.bases && s.rtt != null);
+  const score = s => s.rtt - (s.users > 0 ? 40 : 0) + (NG.test(s.version) ? 30 : 0);
+  c.sort((a, b) => score(a) - score(b));
+  return c[0] ? `${c[0].join}:${c[0].port}` : "157.230.15.236:15345";
+}
 const NG = /ng$/i;                                               // XPilot NG / TNG servers (polygon maps)
 function row(s) {
   const own = OWN.test(s.host) || OWN.test(s.join || ""), beta = BETA.test(`${s.map} ${s.host} ${s.version}`);
@@ -133,7 +143,7 @@ async function loadServers() {
   try {
     const r = await fetch("/servers.json", { cache: "no-cache" }); if (!r.ok) throw new Error(r.status);
     const { servers: all = [] } = await r.json();
-    const servers = all.filter(s => s.reachable !== false), hidden = all.length - servers.length;
+    const servers = all.filter(s => s.reachable !== false), hidden = all.length - servers.length; known = servers;
     const rank = s => (s.compatible !== false ? 1e7 : 0) + (OWN.test(s.host) || OWN.test(s.join || "") || BETA.test(`${s.map} ${s.host} ${s.version}`) ? 1e6 : 0)
       + (NG.test(s.version) ? 0 : 1e5) + s.users * 1000 + s.bases;
     servers.sort((a, b) => rank(b) - rank(a));
@@ -148,6 +158,7 @@ async function loadServers() {
     $("listnote").textContent = "The server list is unavailable right now (the meta server or relay may be down). You can still try the in-game server browser.";
   }
 }
+$("f").addEventListener("submit", e => { e.preventDefault(); join(bestServer()); });
 $("list").addEventListener("click", e => { const b = e.target.closest("button[data-join]"); if (b) join(b.dataset.join); });
 function join(target) {
   target = cleanServer(target);
@@ -161,7 +172,7 @@ const sup = await checkSupport();
 if (!sup.ok) {
   warn.innerHTML = "This browser can't run the in-page client (" + esc(sup.problems.join("; ")) +
     "). Use a recent desktop Chrome or Edge (137+), Firefox (153+) or Safari (27+).";
-  status.textContent = ""; for (const b of document.querySelectorAll("#list button,#go")) b.disabled = true;
+  status.textContent = ""; for (const b of document.querySelectorAll("#list button,#go,#quick")) b.disabled = true;
   $("list").addEventListener("click", e => e.stopImmediatePropagation(), true); throw new Error("unsupported");
 }
 // The relay carries the game traffic; say so early if it is down instead of failing later.
