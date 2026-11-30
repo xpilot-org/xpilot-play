@@ -6,7 +6,7 @@
 <meta property="og:title" content="Play XPilot in your browser"><meta property="og:description" content="The XPilot clients, built from source, running in a small Linux in the page. One-click join to the live servers."><meta property="og:url" content="https://play.xpilot.org/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Cpath d='M8 1 14 15 8 11 2 15Z' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E">
 <style>[hidden]{display:none!important}
-:root{--nav:40px;--foot:26px;--sp:clamp(6px,1.2vw,16px);--rad:clamp(6px,1vw,14px)/clamp(8px,1.3vw,18px)}
+:root{--nav:40px;--below:52px;--sp:clamp(6px,1.2vw,16px);--rad:clamp(6px,1vw,14px)/clamp(8px,1.3vw,18px)}
 html,body{margin:0;height:100%;background:#000;color:#9cf;font:13px monospace}
 /* global nav */
 #nav{position:fixed;top:0;left:0;right:0;height:var(--nav);box-sizing:border-box;display:flex;align-items:center;gap:2px;padding:0 14px;z-index:6;
@@ -21,8 +21,8 @@ html,body{margin:0;height:100%;background:#000;color:#9cf;font:13px monospace}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
 /* the monitor. --bx/--by: room the frame and the side panel take around the screen; the canvas is never transformed (stays crisp) */
 body{background:radial-gradient(ellipse at 50% 40%,#2a2c33 0,#0b0c10 70%)}
-#stage{--bx:calc(clamp(44px,9vw,120px) + 250px);--by:clamp(70px,14vh,160px);box-sizing:border-box;height:100%;padding-top:var(--nav);padding-bottom:var(--foot);display:flex;align-items:center;justify-content:center;gap:22px;overflow:hidden}
-#c{display:block;width:min(calc(100vw - var(--bx)),calc((100vh - var(--nav) - var(--foot) - var(--by)) * 4 / 3));aspect-ratio:4/3;image-rendering:pixelated;outline:none;cursor:crosshair;border-radius:var(--rad);box-shadow:0 0 24px #4a7dff2e}
+#stage{--bx:calc(clamp(44px,9vw,120px) + 250px);--by:clamp(70px,14vh,160px);box-sizing:border-box;height:100%;padding-top:var(--nav);display:flex;align-items:center;justify-content:center;gap:22px;overflow:hidden}
+#c{display:block;width:min(calc(100vw - var(--bx)),calc((100vh - var(--nav) - var(--below) - var(--by)) * 4 / 3));aspect-ratio:4/3;image-rendering:pixelated;outline:none;cursor:crosshair;border-radius:var(--rad);box-shadow:0 0 24px #4a7dff2e}
 #screen,#bezel{position:relative}
 #bezel{padding:clamp(12px,2.6vw,34px) clamp(12px,2.6vw,34px) clamp(26px,5vh,58px);border-radius:clamp(10px,1.6vw,22px);
   background:linear-gradient(160deg,#e4dfd2 0,#cfc8b6 45%,#b3ab97 100%);box-shadow:0 20px 50px #000c,inset 0 2px 0 #fff8,inset 0 -3px 6px #0004}
@@ -33,22 +33,17 @@ body{background:radial-gradient(ellipse at 50% 40%,#2a2c33 0,#0b0c10 70%)}
   font:bold clamp(9px,1.1vw,13px) Helvetica,Arial,sans-serif;letter-spacing:.2em;color:#6b6556;text-shadow:0 1px 0 #fff8;pointer-events:none}
 #led{width:8px;height:8px;border-radius:50%;background:#3d3;box-shadow:0 0 6px #3f3}
 /* beside the monitor: description, requirements and links on the list; the key legend in a game */
-#side{width:188px;height:20em;display:flex;flex-direction:column;justify-content:center;flex:none;font:12px/1.5 Helvetica,Arial,sans-serif;color:#9aa3b5}
-#info p{margin:0 0 12px}#info .desc{color:#cfd5e2;font-size:13px}#info a,#info button{all:unset;color:#8fa8ff;text-decoration:underline;cursor:pointer}
-#info a:focus-visible,#info button:focus-visible{outline:2px solid #fff}#info button:disabled{opacity:.5;cursor:wait}#info span[title]{cursor:help}
+#col{display:flex;flex-direction:column;align-items:stretch;flex:none}
+#below{box-sizing:border-box;height:var(--below);width:0;min-width:100%;padding-top:10px;text-align:center;font:11.5px/1.55 "DejaVu Sans Mono",Menlo,Consolas,monospace;color:#5e8a66;text-wrap:balance}
+#below p{margin:0}#below a{color:#86b38e;text-decoration:none}#below a:hover,#below a:focus-visible{color:#cfc;text-shadow:0 0 .4em #6f66;text-decoration:underline}
+#below span[title]{cursor:help}#below .lbl{font-variant:small-caps;letter-spacing:.08em;color:#7aa882;margin-right:.5em}
+#side{width:188px;height:20em;display:flex;flex-direction:column;justify-content:center;flex:none;font:12px/1.5 "DejaVu Sans Mono",Menlo,Consolas,monospace;color:#7d9a84}
 #legend{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:center}
-#legend dt{justify-self:end;min-width:16px;text-align:center;padding:2px 6px;border:1px solid #556;border-bottom-width:2px;border-radius:3px;background:#1a1c22;color:#e8e8e8;font-weight:bold}
+#legend dt{justify-self:end;min-width:16px;text-align:center;padding:2px 6px;border:1px solid #3c4a40;border-bottom-width:2px;border-radius:3px;background:#121a14;color:#cfe8d2;font-weight:bold}
 #legend dd{margin:0;white-space:nowrap}
-body:not(.ingame) #legend,body.ingame #info{display:none}
-@media (max-aspect-ratio:4/3){#stage{flex-direction:column;gap:12px;--bx:clamp(24px,9vw,120px);--by:calc(clamp(70px,14vh,160px) + 120px)}
-  #side{width:auto;max-width:min(92vw,640px);height:7.5em;overflow:hidden;text-align:center}#legend{grid-template-columns:repeat(4,auto auto);gap:5px 8px}#info p{margin:0 0 6px}}
-#credits{position:fixed;left:0;right:0;bottom:0;height:var(--foot);box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 10px;z-index:5;
-  font:11px Helvetica,Arial,sans-serif;color:#6b7385;background:#07080bdd;border-top:1px solid #151922;white-space:nowrap;overflow:visible}
-#credits a{color:#8492b3;text-decoration:none}#credits a:hover{color:#cdd6f0;text-decoration:underline}
-#credits summary{cursor:pointer;color:#8492b3;list-style:none}#credits summary::-webkit-details-marker{display:none}#credits summary::after{content:" ▴"}#credits details[open] summary{color:#cdd6f0}
-#credits .full{position:absolute;bottom:calc(var(--foot) + 4px);left:50%;transform:translateX(-50%);width:min(92vw,720px);box-sizing:border-box;padding:10px 14px;white-space:normal;line-height:1.6;
-  color:#aab3c5;background:#0b0d12f7;border:1px solid #23293a;box-shadow:0 8px 30px #000c}
-#credits .short{overflow:hidden;text-overflow:ellipsis}
+@media (max-aspect-ratio:4/3){:root{--below:96px}#below{height:auto;min-height:var(--below);padding:10px 4px 0}#stage{flex-direction:column;gap:12px;--bx:clamp(24px,9vw,120px);--by:calc(clamp(70px,14vh,160px) + 90px)}
+  #side{width:auto;max-width:min(92vw,640px);height:4.5em;overflow:hidden}}
+@media (max-aspect-ratio:4/3) and (max-width:640px){#side{display:none}#legend{grid-template-columns:repeat(4,auto auto);gap:5px 8px}#info p{margin:0 0 6px}}
 #log{position:fixed;bottom:0;left:0;right:0;max-height:30%;overflow:auto;background:#000c;white-space:pre-wrap;padding:4px;display:none;z-index:7}
 #log.show{display:block}
 /* the server list: shown IN the monitor's screen, exactly where the game picture is (phosphor terminal look) */
@@ -77,12 +72,12 @@ body:not(.ingame) #legend,body.ingame #info{display:none}
 #start h2{max-width:42em;height:1.4em;display:flex;align-items:center;gap:.5em;white-space:nowrap;margin:1em auto .5em;font-size:1em;color:#bfb;font-weight:bold;letter-spacing:.06em}#start h2 small{font-weight:normal;color:#5a5;font-size:1em}#start h2 .hid{color:#3d7a46;cursor:help}
 #list{max-width:42em;margin:0 auto;font-variant-numeric:tabular-nums}
 .grp{margin:0 0 1.6em;background:#06180b99;border-radius:3px;padding-bottom:.35em}
-.grp>header{display:flex;align-items:baseline;gap:.7em;padding:.55em .8em .4em}
-.grp>header b{color:#dfd;font-size:1.08em;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 0 .45em #6f65}.grp>header span{color:#4f9a5a;font-size:.85em}.grp>header .cnt{margin-left:auto}
+.grp>header{display:flex;align-items:baseline;gap:.7em;padding:.3em .8em;margin-bottom:.3em;background:#7fdc86;color:#04170a;border-radius:3px 3px 0 0;text-shadow:none}
+.grp>header b{color:#021006;font-size:1.08em;font-variant:small-caps;letter-spacing:.08em}.grp>header span{color:#2d6b37;font-size:.85em}.grp>header .cnt{margin-left:auto}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 4.5em 4.5em 6.4em;align-items:center;gap:0 .6em;padding:.35em .8em;margin:0 .3em;border-radius:2px}
 .row:nth-of-type(even){background:#ffffff05}.row:hover{background:#0c2a13}
 .row .n{text-align:right;white-space:nowrap}.row .pl{color:#9f9}.row .pg{color:#5fb36a}
-.row .map{color:#dfd;font-weight:bold}.row .a{min-width:0}
+.row .map{color:#a9d4ad;font-weight:normal;transition:color .12s}.row:hover .map{color:#efffef;text-shadow:0 0 .4em #6f66}.row .a{min-width:0}
 .row .host,.row .who{font-size:.82em;color:#3f7d4a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .who{color:#7bc}
 .row .note{font-size:.8em;color:#4a8a55}.row .why{grid-column:2/span 3;text-align:right;font-size:.82em;color:#4a7050}
 .row{height:3.15em;box-sizing:border-box}.row .l1,.row .host{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .host .who{color:#7bc}
@@ -102,7 +97,7 @@ body:not(.ingame) #legend,body.ingame #info{display:none}
 <nav id="nav" aria-label="XPilot"><button id="home" class="brand" title="Server list">XPilot</button><button id="tab" aria-current="page">Servers</button>
 <button id="now" hidden title="Back to the game (Esc)"></button><button id="leave" hidden title="Disconnect and return to the server list">Leave</button>
 <span class="sp"></span><a href="https://www.xpilot.org/">www.xpilot.org</a></nav>
-<div id="stage"><div id="bezel"><div id="screen"><canvas id="c" width="1024" height="768" tabindex="0" aria-label="XPilot game screen"></canvas>
+<div id="stage"><div id="col"><div id="bezel"><div id="screen"><canvas id="c" width="1024" height="768" tabindex="0" aria-label="XPilot game screen"></canvas>
 <div id="start" role="region" aria-labelledby="t"><div id="card">
 <h1 id="t">XPilot in your browser</h1>
 <form id="f"><span class="field"><label for="name">Pilot name</label><input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="your pilot name"></span></form>
@@ -111,21 +106,11 @@ body:not(.ingame) #legend,body.ingame #info{display:none}
 <div id="list" hidden></div>
 </div></div><div id="bar"><div id="status" aria-live="polite" hidden></div><p id="warn" hidden></p></div></div>
 <div id="badge"><span id="badgetxt">XPILOT</span><span id="led" title="power"></span></div></div>
-<aside id="side"><div id="info">
-<p class="desc">The classic XPilot 4.5.5, XPilot NG and BloodsPilot clients, built from source and running in a small Linux inside this page.</p>
-<p><span id="req" title="Tested in desktop Chrome. About 14 MB with the classic client; the NG client adds about 2 MB, BloodsPilot about 1.4 MB.">Desktop browser and keyboard. ~14 MB first load.</span></p>
-</div>
+<div id="below"><p>Classic 4.5.5, NG and BloodsPilot, built from source and running in a tiny Linux in your browser · <span title="Tested in desktop Chrome">desktop + keyboard</span> · <span title="About 14 MB with the classic client; the NG client adds about 2 MB, BloodsPilot about 1.4 MB">~14 MB</span></p>
+<p><span class="lbl">credits</span><a href="https://github.com/xpilot-org/xpilot" title="XPilot by Bjørn Stabell, Ken Ronny Schouten, Bert Gijsbers and Dick Balaska">XPilot</a> · <a href="https://github.com/xpilot-org/xpilot-ng" title="XPilot NG by Uoti Urpala, Juha Lindström, Kristian Söderblom and Erik Andersson">XPilot NG</a> · <a href="https://bloodspilot.sourceforge.net/" title="BloodsPilot by Peter Majorin, Kristian Söderblom and Piotr Kamisiński">BloodsPilot</a> · <a href="https://github.com/xpilot-org/xpilot-meta#credits" title="Server reachability probing follows Piotr Kamisiński's meta server">meta probing</a> · <a href="https://github.com/pithings/unkernel" title="unkernel, Linux in WebAssembly, by Pooya Parsa">unkernel</a> · <a href="https://github.com/MercuryWorkshop/wisp-js" title="wisp-js by Mercury Workshop carries the game traffic">wisp-js</a> · <a href="https://www.debian.org/" title="Xorg and libraries from Debian">Debian</a></p></div></div>
+<aside id="side">
 <dl id="legend" aria-label="Controls"><dt>A</dt><dd>turn left</dd><dt>S</dt><dd>turn right</dd><dt>Shift</dt><dd>thrust</dd><dt>Enter</dt><dd>fire</dd>
 <dt>Space</dt><dd>shield</dd><dt>F</dt><dd>refuel</dd><dt>M</dt><dd>message</dd><dt>Quit</dt><dd>leave server</dd></dl></aside></div>
-<footer id="credits"><details><summary>Credits</summary><div class="full">
-<a href="https://github.com/xpilot-org/xpilot">XPilot</a> by Bjørn Stabell, Ken Ronny Schouten, Bert Gijsbers and Dick Balaska ·
-<a href="https://github.com/xpilot-org/xpilot-ng">XPilot NG</a> by Uoti Urpala, Juha Lindström, Kristian Söderblom and Erik Andersson ·
-<a href="https://bloodspilot.sourceforge.net/">BloodsPilot</a> by Peter Majorin, Kristian Söderblom and Piotr Kamisiński ·
-server reachability probing follows Piotr Kamisiński's <a href="https://github.com/xpilot-org/xpilot-meta#credits">meta server</a> ·
-<a href="https://github.com/pithings/unkernel">unkernel</a> (Linux in WebAssembly) by Pooya Parsa ·
-<a href="https://github.com/MercuryWorkshop/wisp-js">wisp-js</a> by Mercury Workshop carries the game traffic ·
-Xorg and libraries from <a href="https://www.debian.org/">Debian</a>.</div></details>
-<span class="short"><a href="https://github.com/xpilot-org/xpilot" title="Bjørn Stabell, Ken Ronny Schouten, Bert Gijsbers, Dick Balaska">XPilot</a> · <a href="https://github.com/xpilot-org/xpilot-ng" title="Uoti Urpala, Juha Lindström, Kristian Söderblom, Erik Andersson">XPilot NG</a> · <a href="https://bloodspilot.sourceforge.net/" title="Peter Majorin, Kristian Söderblom, Piotr Kamisiński">BloodsPilot</a> · <a href="https://github.com/pithings/unkernel" title="Linux in WebAssembly, by Pooya Parsa">unkernel</a> · <a href="https://github.com/MercuryWorkshop/wisp-js" title="Mercury Workshop">wisp-js</a> · <a href="https://www.debian.org/">Debian</a></span></footer>
 <div id="log" role="log"></div>
 <script type="module">
 // XPilot clients (classic 4.5.5, XPilot NG, BloodsPilot) in Linux-in-wasm (unkernel, pinned in package.json).
