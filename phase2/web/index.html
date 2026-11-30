@@ -157,7 +157,7 @@ function row(s) {
   const ok = s.compatible !== false, cl = clientFor(s.version);
   const who = s.players.length ? s.players.join(", ") : "", ping = s.rtt != null ? `${s.rtt} ms` : "–";
   return `<div class="row${own ? " own" : ""}${ok ? "" : " off"}"${ok ? "" : ` title="${esc(s.reason || "not compatible")}"`}>
-    <div class="a"><span class="map">${esc(s.map)}</span>${own ? '<span class="tag" title="Run by xpilot.org">official</span>' : ""}${beta ? '<span class="tag">beta</span>' : ""}
+    <div class="a"><span class="map">${esc(s.map)}</span>${beta ? '<span class="tag">beta</span>' : ""}
     <div class="host">${esc(s.host)}:${s.port} · ${esc(s.version)}</div>${who ? `<div class="who">${esc(who)}</div>` : ""}</div>
     ${ok ? `<span class="n pl" title="Players / bases">${s.users}/${s.bases}${s.queue ? ` +${s.queue}` : ""}</span><span class="n pg" title="Round trip from our relay to the server; your game traffic goes through the relay">${ping}</span>
     <button data-join="${esc(keyOf(s))}" data-client="${cl}" aria-label="Join ${esc(s.map)} (${esc(s.host)}) with the ${CLIENTS[cl]} client">Join</button>` : `<span class="why">${esc(s.reason || "not compatible")}</span>`}</div>`;
