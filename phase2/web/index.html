@@ -65,7 +65,7 @@ body:not(.ingame) #legend,body.ingame #info{display:none}
 #list col.p{width:7.5em}#list col.v{width:8.5em}#list col.r{width:6.5em}#list col.j{width:6em}
 #list th{color:#4f9a5a;font-weight:normal;padding:.25em .5em;border-bottom:1px solid #1f4a27;text-align:left}
 #list th.n,#list td.n,#list th.j,#list td.j{text-align:right}
-#list td{padding:.3em .5em;border-bottom:1px dashed #12301a;vertical-align:middle;white-space:nowrap}
+#list td{padding:.2em .5em;border-bottom:1px dashed #12301a;vertical-align:middle;white-space:nowrap}
 #list tbody tr{cursor:pointer}#list tbody tr:hover td,#list tbody tr:focus-within td{background:#0b2a12}
 #list tr.own td{background:#071c0d}
 #list .map{color:#dfd;font-weight:bold}#list td.a{overflow:hidden;text-overflow:ellipsis}
@@ -76,12 +76,17 @@ body:not(.ingame) #legend,body.ingame #info{display:none}
 #list tr:hover button,#list tr:focus-within button{background:#7e7;color:#021;border-color:#7e7;text-shadow:none}
 #list tr.off{cursor:default}#list tr.off td{color:#3d5e43;background:none}#list tr.off .map{color:#4f7a56}
 #list .m{display:none}
+#list tr.grp th{text-align:left;padding:.8em .5em .2em;color:#bfb;font-weight:bold;letter-spacing:.05em;border-bottom:1px solid #1f4a27}#list tr.grp small{font-weight:normal;color:#4f9a5a;letter-spacing:0;margin-left:.4em}
+#list tbody tr.grp,#list tbody tr.empty,#list tbody tr.ext{cursor:default}#list tbody tr.grp:hover th{background:none}
+#list tr.empty td,#list tr.ext td{color:#5a9a64;white-space:normal;background:none!important}
+#list tr.ext a{display:inline-block;height:1.9em;line-height:1.9em;padding:0 .9em;border:1px solid #4a4;color:#9f9;text-decoration:none;font-weight:bold}#list tr.ext a:hover,#list tr.ext a:focus-visible{background:#7e7;color:#021;text-shadow:none}
 #listnote{color:#6c6;margin:.6em 0}
 @container (max-width:520px){#card{font-size:11px;padding:10px}.field label{display:none}#name,#client{width:9.5em}
   #list,#list tbody{display:block}#list colgroup,#list thead{display:none}
   #list tr{display:grid;grid-template-columns:1fr auto;align-items:center;border-bottom:1px dashed #12301a;padding:.3em 0}
   #list td{border:0;padding:0 .4em;display:none;background:none!important}#list td.a{display:block}#list td.j{display:block;grid-row:1;grid-column:2}#list .m{display:block;font-size:.85em;color:#5a5}
-  #list tr.own{background:#071c0d}#list tbody tr:hover{background:#0b2a12}}
+  #list tr.own{background:#071c0d}#list tbody tr:hover{background:#0b2a12}
+  #list tr.grp,#list tr.empty,#list tr.ext{display:block}#list tr.grp th,#list tr.empty td,#list tr.ext td{display:block;padding:.6em .4em .2em}#list tr.ext td{display:inline-block}}
 </style></head>
 <body>
 <nav id="nav" aria-label="XPilot"><button id="home" class="brand" title="Server list">XPilot</button><button id="tab" aria-current="page">Servers</button>
@@ -103,8 +108,7 @@ body:not(.ingame) #legend,body.ingame #info{display:none}
 <aside id="side"><div id="info">
 <p class="desc">The classic XPilot 4.5.5, XPilot NG and BloodsPilot clients, built from source and running in a small Linux inside this page.</p>
 <p><span id="req" title="Tested in desktop Chrome. About 14 MB with the classic client; the NG client adds about 2 MB, BloodsPilot about 1.4 MB.">Desktop browser and keyboard. ~14 MB first load.</span></p>
-<p><button id="go" type="button" disabled title="Start a client without joining; it has its own server list">In-game server browser</button><br>
-<a href="https://xpilot.io/" rel="noopener" title="A separate XPilot-style browser game (a different project with its own servers)">xpilot.io</a></p></div>
+</div>
 <dl id="legend" aria-label="Controls"><dt>A</dt><dd>turn left</dd><dt>S</dt><dd>turn right</dd><dt>Shift</dt><dd>thrust</dd><dt>Enter</dt><dd>fire</dd>
 <dt>Space</dt><dd>shield</dd><dt>F</dt><dd>refuel</dd><dt>M</dt><dd>message</dd><dt>Quit</dt><dd>leave server</dd></dl></aside></div>
 <div id="log" role="log"></div>
@@ -152,7 +156,10 @@ const CLIENTS = { classic: "classic 4.5.5", ng: "XPilot NG", bp: "BloodsPilot" }
 let booted = false, pending = null, timer = 0, known = [], session = null, running = false, leaving = false, drawn = false, busy = false, runId = 0, script = "";
 try { const v = q.get("client") || localStorage.getItem("xpilot.client"); if (v in CLIENTS || v === "auto") $("client").value = v; } catch {}
 $("client").addEventListener("change", e => { try { localStorage.setItem("xpilot.client", e.target.value); } catch {} loadServers(); });
-const autoFor = version => NG.test(version || "") ? "ng" : "classic";
+const BP = /bp|blood/i;                                          // no BloodsPilot server software is known; kept in case one appears
+const family = v => BP.test(v || "") ? "bp" : NG.test(v || "") ? "ng" : "classic";
+const FAMILIES = [["classic", "Classic", "4.5.x"], ["ng", "XPilot NG / TNG", "4.7.x ng, 5.x tng"], ["bp", "BloodsPilot", ""]];
+const autoFor = version => family(version);
 const clientFor = version => { const v = $("client").value; return v !== "auto" ? v : autoFor(version); };
 const keyOf = s => `${s.join || s.host}:${s.port}`;
 const find = target => known.find(s => keyOf(s) === target || `${s.host}:${s.port}` === target);
@@ -186,16 +193,24 @@ async function loadServers() {
     const rank = s => (s.compatible !== false ? 1e7 : 0) + (OWN.test(s.host) || OWN.test(s.join || "") || BETA.test(`${s.map} ${s.host} ${s.version}`) ? 1e6 : 0)
       + (NG.test(s.version) && clientFor(s.version) !== "ng" ? 0 : 1e5) + s.users * 1000 + s.bases;
     servers.sort((a, b) => rank(b) - rank(a));
-    $("list").tBodies[0].innerHTML = servers.map(row).join("");
-    $("list").hidden = !servers.length;
+    const ov = $("client").value !== "auto";
+    $("list").tBodies[0].innerHTML = FAMILIES.map(([f, name, vers]) => {
+      const list = servers.filter(s => family(s.version) === f), cl = ov ? $("client").value : f;
+      const head = `<tr class="grp"><th colspan="5">${name} <small>${vers ? vers + " · " : ""}${list.length} server${list.length === 1 ? "" : "s"} · ${CLIENTS[cl]} client${ov ? " (your choice)" : ""}</small></th></tr>`;
+      const empty = f === "bp" ? "No BloodsPilot servers are listed. The BloodsPilot client can join the servers above: pick it under Client."
+        : "None answering right now.";
+      return head + (list.length ? list.map(row).join("") : `<tr class="empty"><td colspan="5">${empty}</td></tr>`);
+    }).join("") + `<tr class="grp"><th colspan="5">xpilot.io <small>separate game</small></th></tr>
+      <tr class="ext"><td colspan="4">A separate XPilot-style browser game, with its own servers.</td><td class="j"><a href="https://xpilot.io/" target="_blank" rel="noopener">Open</a></td></tr>`;
+    $("list").hidden = false;
     $("listnote").hidden = !!servers.length;
-    $("listnote").textContent = "No reachable servers right now. Try again in a minute, or open the in-game server browser.";
+    $("listnote").textContent = "No reachable servers right now. Try again in a minute.";
     $("age").textContent = `${servers.length} online`;
     $("hid").hidden = !hidden; $("hid").textContent = `· ${hidden} hidden`;
     $("hid").title = `${hidden} server${hidden > 1 ? "s are" : " is"} on the meta list but did not answer our relay's probe in the last 5 minutes.`;
   } catch (e) {
     $("list").hidden = true; $("listnote").hidden = false;
-    $("listnote").textContent = "The server list is unavailable right now. You can still try the in-game server browser.";
+    $("listnote").textContent = "The server list is unavailable right now. Try again in a minute.";
   }
 }
 $("f").addEventListener("submit", e => { e.preventDefault(); join(...bestServer()); });
@@ -226,7 +241,7 @@ addEventListener("popstate", e => { if (session && !e.state?.game) leave(); }); 
 const sup = await checkSupport();
 if (!sup.ok) {
   warnMsg("This browser can't run the in-page client (" + sup.problems.join("; ") + "). It has been tested in desktop Chrome.");
-  for (const b of document.querySelectorAll("#list button,#go,#quick")) b.disabled = true;
+  for (const b of document.querySelectorAll("#list button,#quick")) b.disabled = true;
   $("list").addEventListener("click", e => e.stopImmediatePropagation(), true); throw new Error("unsupported");
 }
 // The relay carries the game traffic; say so early if it is down instead of failing later.
@@ -243,7 +258,7 @@ const vm = await createKernel({
   net: wispBackend(WISP),                                       // TCP (meta list) + UDP (game) via our gateway
   display: { width: 1024, height: 768 }, memoryMiB: 256,
 });
-booted = true; clearInterval(prog); window.vm = vm; $("go").disabled = false;
+booted = true; clearInterval(prog); window.vm = vm; 
 if (!pending) say("");
 const sh = window.sh = async cmd => (await vm.exec("sh", ["-c", cmd])).stdout;
 let frames = 0;
@@ -302,7 +317,6 @@ async function launch(server = "", client = "classic") {
     window.__ready = true; log("ready");
   } finally { busy = false; }
 }
-$("go").addEventListener("click", () => launch("", $("client").value === "auto" ? "classic" : $("client").value));
 // keyboard -> guest evdev while the game is showing; drop browser autorepeat; keep game keys away from the browser
 const held = new Set();
 for (const type of ["keydown", "keyup"]) addEventListener(type, e => {
