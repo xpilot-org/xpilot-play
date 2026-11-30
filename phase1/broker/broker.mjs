@@ -53,6 +53,12 @@ async function stop(id) {
   console.log(new Date().toISOString(), 'stop', id);
   try { await docker('POST', `/containers/${s.cid}/stop?t=3`); } catch {}
 }
+async function prune() {                  // forget sessions whose container is gone (crashed, stopped by hand)
+  await Promise.all([...sessions].map(async ([id, s]) => {
+    try { const j = await docker('GET', `/containers/${s.cid}/json`); if (!j.State?.Running) throw 0; }
+    catch { sessions.delete(id); console.log(new Date().toISOString(), 'gone', id); }
+  }));
+}
 setInterval(() => { const now = Date.now();
   for (const [id, s] of sessions) if (s.ws === 0 && now - s.last > IDLE) stop(id); }, 10000);
 
@@ -67,6 +73,7 @@ const server = http.createServer(async (req, res) => {
   if (u.pathname === '/' ) { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(landing); }
   if (u.pathname === '/healthz') { res.writeHead(200); return res.end(JSON.stringify({ sessions: sessions.size, max: MAX })); }
   if (u.pathname === '/new') {
+    if (sessions.size >= MAX) await prune();
     if (sessions.size >= MAX) { res.writeHead(503, { 'content-type': 'text/plain' }); return res.end('All seats taken, try again in a minute.'); }
     try { const id = await start(clean(u.searchParams.get('name')));
       res.writeHead(302, { location: `s/${id}/play.html?path=${BASE.slice(1)}s/${id}/websockify` }); return res.end();
