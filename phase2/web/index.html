@@ -6,9 +6,9 @@
 <meta property="og:title" content="Play XPilot in your browser"><meta property="og:description" content="The XPilot clients, built from source, running in a small Linux in the page. One-click join to the live servers."><meta property="og:url" content="https://play.xpilot.org/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Cpath d='M8 1 14 15 8 11 2 15Z' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E">
 <style>[hidden]{display:none!important}
-:root{--nav:40px}
+:root{--nav:40px;--sp:clamp(6px,1.2vw,16px);--rad:clamp(6px,1vw,14px)/clamp(8px,1.3vw,18px)}
 html,body{margin:0;height:100%;background:#000;color:#9cf;font:13px monospace}
-/* global nav: always on top; the play area and the server list sit below it */
+/* global nav */
 #nav{position:fixed;top:0;left:0;right:0;height:var(--nav);box-sizing:border-box;display:flex;align-items:center;gap:2px;padding:0 14px;z-index:6;
   background:#07080bf0;border-bottom:1px solid #1c2130;font:14px 'Lucida Grande',Verdana,Helvetica,sans-serif}
 #nav button,#nav a{font:inherit;background:none;border:0;color:#9aa3b5;padding:0 10px;height:28px;line-height:28px;border-radius:3px;cursor:pointer;text-decoration:none;white-space:nowrap}
@@ -18,82 +18,79 @@ html,body{margin:0;height:100%;background:#000;color:#9cf;font:13px monospace}
 #nav #now{color:#ddd;max-width:40vw;overflow:hidden;text-overflow:ellipsis}#nav #now b{color:#fff}#nav #now span{color:#8a93a5}
 #nav #leave{color:#f86;border:1px solid #f8382099;height:26px;line-height:24px;margin-left:4px}#nav #leave:hover{background:#f83820;color:#fff}
 #nav .sp{flex:1}#nav a{font-size:12px}
-/* play area. --bx/--by: room the frame takes around the canvas; the canvas is never transformed or filtered (stays crisp) */
-#stage{--bx:0px;--by:0px;box-sizing:border-box;height:100%;padding-top:var(--nav);display:flex;align-items:center;justify-content:center;gap:18px;overflow:hidden}
-#c{display:block;width:min(calc(100vw - var(--bx)),calc((100vh - var(--nav) - var(--by)) * 4 / 3));aspect-ratio:4/3;image-rendering:pixelated;outline:none;cursor:crosshair}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* the monitor. --bx/--by: room the frame and the side panel take around the screen; the canvas is never transformed (stays crisp) */
+body{background:radial-gradient(ellipse at 50% 40%,#2a2c33 0,#0b0c10 70%)}
+#stage{--bx:calc(clamp(44px,9vw,120px) + 250px);--by:clamp(70px,14vh,160px);box-sizing:border-box;height:100%;padding-top:var(--nav);display:flex;align-items:center;justify-content:center;gap:22px;overflow:hidden}
+#c{display:block;width:min(calc(100vw - var(--bx)),calc((100vh - var(--nav) - var(--by)) * 4 / 3));aspect-ratio:4/3;image-rendering:pixelated;outline:none;cursor:crosshair;border-radius:var(--rad);box-shadow:0 0 24px #4a7dff2e}
 #screen,#bezel{position:relative}
-/* retro mode: a beige 1990s workstation monitor (pure CSS around the canvas; overlays never take pointer events) */
-body.crt{background:radial-gradient(ellipse at 50% 40%,#2a2c33 0,#0b0c10 70%)}
-body.crt #stage{--bx:calc(clamp(44px,9vw,120px) + 150px);--by:clamp(70px,14vh,160px)}
-#legend{margin:0;display:grid;grid-template-columns:auto auto;gap:5px 10px;align-items:center;font:12px Helvetica,Arial,sans-serif;color:#9aa3b5;flex:none}
-#legend dt{justify-self:end;min-width:16px;text-align:center;padding:2px 6px;border:1px solid #556;border-bottom-width:2px;border-radius:3px;background:#1a1c22;color:#e8e8e8;font-weight:bold}
-#legend dd{margin:0;white-space:nowrap}
-@media (max-aspect-ratio:4/3){#stage{flex-direction:column;gap:10px}body.crt #stage{--bx:clamp(44px,9vw,120px);--by:calc(clamp(70px,14vh,160px) + 90px)}
-  #legend{grid-template-columns:repeat(4,auto auto);gap:5px 8px}}
-body.crt #bezel{padding:clamp(12px,2.6vw,34px) clamp(12px,2.6vw,34px) clamp(26px,5vh,58px);border-radius:clamp(10px,1.6vw,22px);
+#bezel{padding:clamp(12px,2.6vw,34px) clamp(12px,2.6vw,34px) clamp(26px,5vh,58px);border-radius:clamp(10px,1.6vw,22px);
   background:linear-gradient(160deg,#e4dfd2 0,#cfc8b6 45%,#b3ab97 100%);box-shadow:0 20px 50px #000c,inset 0 2px 0 #fff8,inset 0 -3px 6px #0004}
-body.crt #screen{padding:clamp(6px,1.2vw,16px);border-radius:clamp(12px,2vw,26px)/clamp(14px,2.4vw,30px);background:#050607;
-  box-shadow:inset 0 0 0 2px #8f8878,inset 0 4px 10px #000,0 0 0 3px #a49c88}
-body.crt #c{border-radius:clamp(6px,1vw,14px)/clamp(8px,1.3vw,18px);box-shadow:0 0 24px #4a7dff2e}
-body.crt #screen::after{content:"";position:absolute;inset:clamp(6px,1.2vw,16px);border-radius:inherit;pointer-events:none;
+#screen{padding:var(--sp);border-radius:clamp(12px,2vw,26px)/clamp(14px,2.4vw,30px);background:#050607;box-shadow:inset 0 0 0 2px #8f8878,inset 0 4px 10px #000,0 0 0 3px #a49c88}
+#screen::after{content:"";position:absolute;inset:var(--sp);border-radius:var(--rad);pointer-events:none;z-index:2;
   background:radial-gradient(ellipse at 50% 45%,#0000 60%,#0006 100%),linear-gradient(170deg,#ffffff10 0,#0000 30%)}
-#badge{display:none}
-body.crt #badge{display:flex;position:absolute;left:clamp(14px,3vw,40px);right:clamp(14px,3vw,40px);bottom:clamp(6px,1.4vh,18px);justify-content:space-between;align-items:center;
+#badge{display:flex;position:absolute;left:clamp(14px,3vw,40px);right:clamp(14px,3vw,40px);bottom:clamp(6px,1.4vh,18px);justify-content:space-between;align-items:center;
   font:bold clamp(9px,1.1vw,13px) Helvetica,Arial,sans-serif;letter-spacing:.2em;color:#6b6556;text-shadow:0 1px 0 #fff8;pointer-events:none}
 #led{width:8px;height:8px;border-radius:50%;background:#3d3;box-shadow:0 0 6px #3f3}
+/* beside the monitor: description, requirements and links on the list; the key legend in a game */
+#side{width:188px;flex:none;font:12px/1.5 Helvetica,Arial,sans-serif;color:#9aa3b5}
+#info p{margin:0 0 12px}#info .desc{color:#cfd5e2;font-size:13px}#info a,#info button{all:unset;color:#8fa8ff;text-decoration:underline;cursor:pointer}
+#info a:focus-visible,#info button:focus-visible{outline:2px solid #fff}#info button:disabled{opacity:.5;cursor:wait}#info span[title]{cursor:help}
+#legend{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:center}
+#legend dt{justify-self:end;min-width:16px;text-align:center;padding:2px 6px;border:1px solid #556;border-bottom-width:2px;border-radius:3px;background:#1a1c22;color:#e8e8e8;font-weight:bold}
+#legend dd{margin:0;white-space:nowrap}
+body:not(.ingame) #legend,body.ingame #info{display:none}
+@media (max-aspect-ratio:4/3){#stage{flex-direction:column;gap:12px;--bx:clamp(24px,9vw,120px);--by:calc(clamp(70px,14vh,160px) + 120px)}
+  #side{width:auto;max-width:min(92vw,640px);text-align:center}#legend{grid-template-columns:repeat(4,auto auto);gap:5px 8px}#info p{margin:0 0 6px}}
 #log{position:fixed;bottom:0;left:0;right:0;max-height:30%;overflow:auto;background:#000c;white-space:pre-wrap;padding:4px;display:none;z-index:7}
 #log.show{display:block}
-/* server list ("start" view) */
-#start{position:fixed;top:var(--nav);left:0;right:0;bottom:0;overflow:auto;background:#000e;color:#ddd;font:14px 'Lucida Grande',Verdana,Helvetica,sans-serif;z-index:3}
+/* the server list: shown IN the monitor's screen, exactly where the game picture is (phosphor terminal look) */
+#start{position:absolute;inset:var(--sp);border-radius:var(--rad);overflow:auto;z-index:1;container-type:size;scrollbar-width:thin;scrollbar-color:#2a5a32 #000;
+  background:radial-gradient(ellipse at 50% 40%,#04120a 0,#010402 75%);color:#8f8;text-shadow:0 0 .35em #3f34}
 #start.gone{display:none}
-#card{max-width:780px;margin:4vh auto 16px;padding:22px 26px 16px;border:1px dashed #4a7dff;background:#000;box-sizing:border-box}
-h1{color:#4c3;font-size:22px;margin:0 0 18px;text-align:center}
-h2{color:#4c3;font-size:16px;margin:22px 0 8px;font-weight:bold}h2 small{font-weight:normal;color:#999;font-size:13px}h2 .hid{color:#666;cursor:help}
-a{color:#4a7dff}
-#f{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:center}
-.field{display:flex;align-items:center;gap:8px}.field label{color:#bbb;font-size:13px}
-input,select,button{box-sizing:border-box;height:34px;font:inherit;margin:0}
-input,select{padding:0 9px;background:#111;color:#fff;border:1px solid #666;border-radius:2px}#name{width:11em}select{width:10.5em}
-button{font-weight:bold;padding:0 16px;background:#f83820;color:#fff;border:1px solid #f83820;border-radius:2px;cursor:pointer}
-button:disabled{opacity:.5;cursor:wait}
-button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
-#status{text-align:center;margin:12px 0 0;color:#9cf;font-size:13px}#status.err{color:#f77}
-#warn{color:#fa0;text-align:center;font-size:13px;margin:12px 0 0}
-/* server table: fixed grid columns */
-#list{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;font-variant-numeric:tabular-nums}
-#list col.p{width:76px}#list col.v{width:96px}#list col.r{width:72px}#list col.j{width:74px}
-#list th{color:#888;font-weight:normal;font-size:12px;padding:4px 8px;border-bottom:1px solid #333;text-align:left}
-#list th.n,#list td.n{text-align:right}#list th.j,#list td.j{text-align:right}
-#list td{padding:7px 8px;border-bottom:1px solid #1a1a1a;vertical-align:middle}
-#list tbody tr{cursor:pointer}#list tbody tr:hover td,#list tbody tr:focus-within td{background:#0e1422}
-#list tr.own td{background:#0b1426}
-#list .map{color:#fff;font-weight:bold}#list .host,#list .who{font-size:12px;color:#777;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#list .who{color:#8ab}
-#list .note{font-size:11px;color:#888}#list .why{font-size:12px;color:#777}
-.tag{display:inline-block;font-size:10px;line-height:14px;padding:0 4px;margin-left:6px;border:1px solid #fa0;color:#fa0;vertical-align:2px;font-weight:normal;cursor:help}
-#list button{height:26px;padding:0 12px;font-size:13px;background:transparent;color:#f86;border-color:#f8382099}
-#list tr:hover button,#list tr:focus-within button{background:#f83820;color:#fff;border-color:#f83820}
-#list tr.off{cursor:default}#list tr.off td{color:#666;background:none}#list tr.off .map{color:#777}
+#card{box-sizing:border-box;min-height:100%;padding:2.4cqh 3cqw;font:clamp(10px,1.55cqw,15px)/1.3 "DejaVu Sans Mono",Menlo,Consolas,monospace}
+#start h1{margin:0 0 .9em;font-size:1.3em;color:#bfb;letter-spacing:.06em;text-align:center}
+#f{display:flex;flex-wrap:wrap;gap:.6em 1.4em;align-items:center;justify-content:center}
+.field{display:flex;align-items:center;gap:.6em}.field label{color:#6c6}
+#start input,#start select,#start button{box-sizing:border-box;height:2.3em;font:inherit;margin:0;border-radius:0;text-shadow:inherit}
+#start input,#start select{padding:0 .6em;background:#000;color:#cfc;border:1px solid #2f6f3a}#name{width:11em}#client{width:11em}
+#start select option{background:#000;color:#cfc}
+#start button{font-weight:bold;padding:0 1em;background:transparent;color:#9f9;border:1px solid #4a4;cursor:pointer}
+#start #quick{background:#7e7;color:#021;border-color:#7e7;text-shadow:none}#start #quick:hover{background:#9f9}
+#start button:disabled{opacity:.5;cursor:wait}
+#status{text-align:center;margin:.7em 0 0;color:#8f8}#status.err{color:#f77;text-shadow:0 0 .35em #f334}
+#warn{color:#fc6;text-align:center;margin:.7em 0 0}
+#start h2{margin:1.1em 0 .3em;font-size:1em;color:#bfb;font-weight:bold;letter-spacing:.06em}#start h2 small{font-weight:normal;color:#5a5;font-size:1em}#start h2 .hid{color:#3d7a46;cursor:help}
+#list{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+#list col.p{width:7.5em}#list col.v{width:8.5em}#list col.r{width:6.5em}#list col.j{width:6em}
+#list th{color:#4f9a5a;font-weight:normal;padding:.25em .5em;border-bottom:1px solid #1f4a27;text-align:left}
+#list th.n,#list td.n,#list th.j,#list td.j{text-align:right}
+#list td{padding:.3em .5em;border-bottom:1px dashed #12301a;vertical-align:middle;white-space:nowrap}
+#list tbody tr{cursor:pointer}#list tbody tr:hover td,#list tbody tr:focus-within td{background:#0b2a12}
+#list tr.own td{background:#071c0d}
+#list .map{color:#dfd;font-weight:bold}#list td.a{overflow:hidden;text-overflow:ellipsis}
+#list .host,#list .who{font-size:.85em;color:#4a8a55;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#list .who{color:#7bc}
+#list .note{font-size:.8em;color:#4a8a55}#list .why{font-size:.85em;color:#4a7050;white-space:normal}
+.tag{display:inline-block;font-size:.75em;line-height:1.3;padding:0 .35em;margin-left:.5em;border:1px solid #fc6;color:#fc6;vertical-align:.1em;font-weight:normal;cursor:help;text-shadow:none}
+#list button{height:1.9em;padding:0 .9em}
+#list tr:hover button,#list tr:focus-within button{background:#7e7;color:#021;border-color:#7e7;text-shadow:none}
+#list tr.off{cursor:default}#list tr.off td{color:#3d5e43;background:none}#list tr.off .map{color:#4f7a56}
 #list .m{display:none}
-#listnote{color:#999;font-size:13px;margin:8px 0}
-@media (max-width:560px){#card{padding:16px 14px;margin-top:10px}#list,#list tbody{display:block}#list colgroup,#list thead{display:none}
-  #list tr{display:grid;grid-template-columns:1fr auto;align-items:center;border-bottom:1px solid #1a1a1a;padding:6px 0}
-  #list td{border:0;padding:1px 6px;display:none}#list td.a{display:block}#list td.j{display:block;grid-row:1;grid-column:2}#list .m{display:block;font-size:12px;color:#999;margin-top:2px}
-  #list tr.own{background:#0b1426}#list tbody tr:hover,#list tbody tr:focus-within{background:#0e1422}#list tr td,#list tr:hover td,#list tr:focus-within td{background:none!important}}
-footer{margin-top:16px;padding-top:10px;border-top:1px solid #1a1a1a;font-size:12px;color:#777;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center}
-footer a{color:#7f9cff}footer button{all:unset;color:#7f9cff;text-decoration:underline;cursor:pointer}footer button:focus-visible{outline:2px solid #fff}footer span{cursor:help}
+#listnote{color:#6c6;margin:.6em 0}
+@container (max-width:520px){#card{font-size:11px;padding:10px}.field label{display:none}#name,#client{width:9.5em}
+  #list,#list tbody{display:block}#list colgroup,#list thead{display:none}
+  #list tr{display:grid;grid-template-columns:1fr auto;align-items:center;border-bottom:1px dashed #12301a;padding:.3em 0}
+  #list td{border:0;padding:0 .4em;display:none;background:none!important}#list td.a{display:block}#list td.j{display:block;grid-row:1;grid-column:2}#list .m{display:block;font-size:.85em;color:#5a5}
+  #list tr.own{background:#071c0d}#list tbody tr:hover{background:#0b2a12}}
 </style></head>
-<body class="crt">
+<body>
 <nav id="nav" aria-label="XPilot"><button id="home" class="brand" title="Server list">XPilot</button><button id="tab" aria-current="page">Servers</button>
 <button id="now" hidden title="Back to the game (Esc)"></button><button id="leave" hidden title="Disconnect and return to the server list">Leave</button>
 <span class="sp"></span><a href="https://www.xpilot.org/">www.xpilot.org</a></nav>
-<div id="stage"><div id="bezel"><div id="screen"><canvas id="c" width="1024" height="768" tabindex="0" aria-label="XPilot game screen"></canvas></div>
-<div id="badge"><span id="badgetxt">XPILOT</span><span id="led" title="power"></span></div></div>
-<dl id="legend" aria-label="Controls"><dt>A</dt><dd>turn left</dd><dt>S</dt><dd>turn right</dd><dt>Shift</dt><dd>thrust</dd><dt>Enter</dt><dd>fire</dd>
-<dt>Space</dt><dd>shield</dd><dt>F</dt><dd>refuel</dd><dt>M</dt><dd>message</dd><dt>Quit</dt><dd>leave server</dd></dl></div>
-<div id="log" role="log"></div>
+<div id="stage"><div id="bezel"><div id="screen"><canvas id="c" width="1024" height="768" tabindex="0" aria-label="XPilot game screen"></canvas>
 <div id="start" role="region" aria-labelledby="t"><div id="card">
 <h1 id="t">XPilot in your browser</h1>
-<form id="f"><span class="field"><label for="name">Pilot name</label><input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="your pilot name"></span>
+<form id="f"><span class="field"><label for="name">Pilot</label><input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="your pilot name"></span>
 <span class="field"><label for="client">Client</label><select id="client" title="Auto: the NG client for NG/TNG servers (it draws their polygon walls), classic 4.5.5 for the rest"><option value="auto">Auto</option><option value="classic">Classic 4.5.5</option><option value="ng">XPilot NG 4.7.3</option><option value="bp">BloodsPilot</option></select></span>
 <button id="quick" type="submit" title="Joins the reachable server with free slots and the lowest ping from our relay; prefers servers with players">Join first available</button></form>
 <div id="status" aria-live="polite" hidden></div><p id="warn" hidden></p>
@@ -101,10 +98,16 @@ footer a{color:#7f9cff}footer button{all:unset;color:#7f9cff;text-decoration:und
 <p id="listnote">Loading the server list…</p>
 <table id="list" hidden><colgroup><col><col class="p"><col class="v"><col class="r"><col class="j"></colgroup>
 <thead><tr><th>Map</th><th class="n" title="Players / bases">Players</th><th>Version</th><th class="n" title="Round trip from the play.xpilot.org relay to the server. Your game traffic goes through the relay, so add your own ping to it.">Ping</th><th class="j"><span hidden>Join</span></th></tr></thead><tbody></tbody></table>
-<footer><button id="go" type="button" disabled title="Start a client without joining; it has its own server list">In-game server browser</button>
-<a href="https://xpilot.io/" rel="noopener" title="A separate XPilot-style browser game (a different project with its own servers)">xpilot.io</a>
-<span id="req" title="Tested in desktop Chrome. About 14 MB with the classic client; the NG client adds about 2 MB, BloodsPilot about 1.4 MB.">Desktop browser + keyboard · ~14 MB first load</span></footer>
-</div></div>
+</div></div></div>
+<div id="badge"><span id="badgetxt">XPILOT</span><span id="led" title="power"></span></div></div>
+<aside id="side"><div id="info">
+<p class="desc">The classic XPilot 4.5.5, XPilot NG and BloodsPilot clients, built from source and running in a small Linux inside this page.</p>
+<p><span id="req" title="Tested in desktop Chrome. About 14 MB with the classic client; the NG client adds about 2 MB, BloodsPilot about 1.4 MB.">Desktop browser and keyboard. ~14 MB first load.</span></p>
+<p><button id="go" type="button" disabled title="Start a client without joining; it has its own server list">In-game server browser</button><br>
+<a href="https://xpilot.io/" rel="noopener" title="A separate XPilot-style browser game (a different project with its own servers)">xpilot.io</a></p></div>
+<dl id="legend" aria-label="Controls"><dt>A</dt><dd>turn left</dd><dt>S</dt><dd>turn right</dd><dt>Shift</dt><dd>thrust</dd><dt>Enter</dt><dd>fire</dd>
+<dt>Space</dt><dd>shield</dd><dt>F</dt><dd>refuel</dd><dt>M</dt><dd>message</dd><dt>Quit</dt><dd>leave server</dd></dl></aside></div>
+<div id="log" role="log"></div>
 <script type="module">
 // XPilot clients (classic 4.5.5, XPilot NG, BloodsPilot) in Linux-in-wasm (unkernel, pinned in package.json).
 // Guest: unkernel's base system + /xpilot-root.erofs (Xorg fbdev/evdev + classic client) + optional client disks (image/, clients/).
@@ -206,7 +209,7 @@ const listReady = loadServers();
 
 // ---- views: global nav, server list over the monitor, game ----
 function setNav() {
-  const inGame = !!session && start.classList.contains("gone");
+  const inGame = !!session && start.classList.contains("gone"); document.body.classList.toggle("ingame", inGame);
   $("now").hidden = $("leave").hidden = !session;
   if (session) $("now").innerHTML = `<b>${esc(session.label)}</b> <span>· ${esc(SHORT[session.client])}</span>`;
   inGame ? $("tab").removeAttribute("aria-current") : $("tab").setAttribute("aria-current", "page");
@@ -300,7 +303,6 @@ async function launch(server = "", client = "classic") {
   } finally { busy = false; }
 }
 $("go").addEventListener("click", () => launch("", $("client").value === "auto" ? "classic" : $("client").value));
-start.addEventListener("mousedown", e => { if (session && drawn && e.target === start) showGame(); });
 // keyboard -> guest evdev while the game is showing; drop browser autorepeat; keep game keys away from the browser
 const held = new Set();
 for (const type of ["keydown", "keyup"]) addEventListener(type, e => {
