@@ -2,14 +2,25 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Play XPilot in your browser</title>
-<meta name="description" content="The original XPilot clients (classic 4.5.5, XPilot NG, BloodsPilot), unmodified, running in your browser. Pick a live server and join with one click.">
-<meta property="og:title" content="Play XPilot in your browser"><meta property="og:description" content="The original XPilot clients, unmodified, running in the page. One-click join to the live servers."><meta property="og:url" content="https://play.xpilot.org/">
+<meta name="description" content="The classic XPilot 4.5.5, XPilot NG and BloodsPilot clients, built from source for a small Linux that runs in your browser. Join a live server with one click.">
+<meta property="og:title" content="Play XPilot in your browser"><meta property="og:description" content="The XPilot clients, built from source, running in a small Linux in the page. One-click join to the live servers."><meta property="og:url" content="https://play.xpilot.org/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Cpath d='M8 1 14 15 8 11 2 15Z' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E">
 <style>[hidden]{display:none!important}
+:root{--nav:40px}
 html,body{margin:0;height:100%;background:#000;color:#9cf;font:13px monospace}
+/* global nav: always on top; the play area and the server list sit below it */
+#nav{position:fixed;top:0;left:0;right:0;height:var(--nav);box-sizing:border-box;display:flex;align-items:center;gap:2px;padding:0 14px;z-index:6;
+  background:#07080bf0;border-bottom:1px solid #1c2130;font:14px 'Lucida Grande',Verdana,Helvetica,sans-serif}
+#nav button,#nav a{font:inherit;background:none;border:0;color:#9aa3b5;padding:0 10px;height:28px;line-height:28px;border-radius:3px;cursor:pointer;text-decoration:none;white-space:nowrap}
+#nav button:hover,#nav a:hover{color:#fff;background:#141824}
+#nav .brand{color:#4c3;font-weight:bold;letter-spacing:.06em;padding-left:0}
+#nav [aria-current]{color:#fff;box-shadow:inset 0 -2px 0 #4a7dff;border-radius:0}
+#nav #now{color:#ddd;max-width:40vw;overflow:hidden;text-overflow:ellipsis}#nav #now b{color:#fff}#nav #now span{color:#8a93a5}
+#nav #leave{color:#f86;border:1px solid #f8382099;height:26px;line-height:24px;margin-left:4px}#nav #leave:hover{background:#f83820;color:#fff}
+#nav .sp{flex:1}#nav a{font-size:12px}
 /* play area. --bx/--by: room the frame takes around the canvas; the canvas is never transformed or filtered (stays crisp) */
-#stage{--bx:0px;--by:0px;height:100%;display:flex;align-items:center;justify-content:center;gap:18px;overflow:hidden}
-#c{display:block;width:min(calc(100vw - var(--bx)),calc((100vh - var(--by)) * 4 / 3));aspect-ratio:4/3;image-rendering:pixelated;outline:none;cursor:crosshair}
+#stage{--bx:0px;--by:0px;box-sizing:border-box;height:100%;padding-top:var(--nav);display:flex;align-items:center;justify-content:center;gap:18px;overflow:hidden}
+#c{display:block;width:min(calc(100vw - var(--bx)),calc((100vh - var(--nav) - var(--by)) * 4 / 3));aspect-ratio:4/3;image-rendering:pixelated;outline:none;cursor:crosshair}
 #screen,#bezel{position:relative}
 /* retro mode: a beige 1990s workstation monitor (pure CSS around the canvas; overlays never take pointer events) */
 body.crt{background:radial-gradient(ellipse at 50% 40%,#2a2c33 0,#0b0c10 70%)}
@@ -30,70 +41,87 @@ body.crt #screen::after{content:"";position:absolute;inset:clamp(6px,1.2vw,16px)
 body.crt #badge{display:flex;position:absolute;left:clamp(14px,3vw,40px);right:clamp(14px,3vw,40px);bottom:clamp(6px,1.4vh,18px);justify-content:space-between;align-items:center;
   font:bold clamp(9px,1.1vw,13px) Helvetica,Arial,sans-serif;letter-spacing:.2em;color:#6b6556;text-shadow:0 1px 0 #fff8;pointer-events:none}
 #led{width:8px;height:8px;border-radius:50%;background:#3d3;box-shadow:0 0 6px #3f3}
-#log{position:fixed;bottom:0;left:0;right:0;max-height:30%;overflow:auto;background:#000c;white-space:pre-wrap;padding:4px;display:none;z-index:5}
+#log{position:fixed;bottom:0;left:0;right:0;max-height:30%;overflow:auto;background:#000c;white-space:pre-wrap;padding:4px;display:none;z-index:7}
 #log.show{display:block}
-#start{position:fixed;inset:0;overflow:auto;background:#000e;color:#ddd;font:15px 'Lucida Grande',Verdana,Helvetica,sans-serif;z-index:3}
+/* server list ("start" view) */
+#start{position:fixed;top:var(--nav);left:0;right:0;bottom:0;overflow:auto;background:#000e;color:#ddd;font:14px 'Lucida Grande',Verdana,Helvetica,sans-serif;z-index:3}
 #start.gone{display:none}
-#card{max-width:760px;margin:5vh auto 16px;padding:20px 24px;border:1px dashed #4a7dff;background:#000;box-sizing:border-box}
-h1{color:#4c3;font-size:22px;margin:0 0 4px}h2{color:#4c3;font-size:17px;margin:18px 0 6px}.sub{color:#fa0;font-style:italic;margin:0 0 14px}
-a{color:#4a7dff}label{font-weight:bold}
-#f{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:6px 0 4px}
-input,select{font:inherit;padding:6px 8px;background:#111;color:#fff;border:1px solid #888}#name{width:12em}
-button{font:inherit;font-weight:bold;padding:7px 14px;background:#f83820;color:#fff;border:1px solid #fff;cursor:pointer;margin:0}
-button.alt{background:#111;border-color:#888}
-button:disabled{background:#555;cursor:wait}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
-#req{color:#bbb;font-size:13px;margin:0 0 12px}
-#status{text-align:center;margin:10px 0 0;color:#9cf;min-height:1.3em}#warn{color:#fa0}#warn:empty{display:none}
-/* server list: a table on wide screens, stacked rows on phones */
-#list{width:100%;border-collapse:collapse;font-size:14px}#list th{text-align:left;color:#999;font-weight:normal;padding:3px 6px;border-bottom:1px solid #333}
-#list td{padding:5px 6px;border-bottom:1px solid #1c1c1c;vertical-align:middle}#list td.n{text-align:right;white-space:nowrap}
-#list tr.own td{background:#0d1a30}#list .map{color:#fff;font-weight:bold}#list .host{color:#888;font-size:12px;word-break:break-all}
-.tag{display:inline-block;font-size:11px;padding:0 5px;margin-left:6px;border:1px solid #fa0;color:#fa0;vertical-align:1px}
-#list button{padding:4px 12px}#list .note{font-size:11px;color:#999}#list tr.off td{color:#666}#list tr.off .map{color:#777}#list .why{font-size:12px;color:#888}#list .who{color:#9cf;font-size:12px}#list .pl{display:none}
-#listnote{color:#999;font-size:13px;margin:6px 0}
-@media (max-width:560px){#list thead{display:none}#list tr{display:grid;grid-template-columns:1fr auto;padding:6px 0;border-bottom:1px solid #222}
-  #list td{border:0;padding:1px 4px}#list td.n,#list td.v{display:inline;text-align:left;font-size:12px;color:#aaa}#list td.j{grid-row:1/span 3;grid-column:2;align-self:center}#list .pl{display:inline}#list tr.own{background:#0d1a30}#list tr.own td{background:none}}
-small{color:#999}
-#tools{position:fixed;top:6px;right:6px;display:flex;gap:4px;z-index:4}#tools button{padding:3px 9px;opacity:.55;font-size:13px}#tools button:hover{opacity:1}</style></head>
+#card{max-width:780px;margin:4vh auto 16px;padding:22px 26px 16px;border:1px dashed #4a7dff;background:#000;box-sizing:border-box}
+h1{color:#4c3;font-size:22px;margin:0 0 18px;text-align:center}
+h2{color:#4c3;font-size:16px;margin:22px 0 8px;font-weight:bold}h2 small{font-weight:normal;color:#999;font-size:13px}h2 .hid{color:#666;cursor:help}
+a{color:#4a7dff}
+#f{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:center}
+.field{display:flex;align-items:center;gap:8px}.field label{color:#bbb;font-size:13px}
+input,select,button{box-sizing:border-box;height:34px;font:inherit;margin:0}
+input,select{padding:0 9px;background:#111;color:#fff;border:1px solid #666;border-radius:2px}#name{width:11em}select{width:10.5em}
+button{font-weight:bold;padding:0 16px;background:#f83820;color:#fff;border:1px solid #f83820;border-radius:2px;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#status{text-align:center;margin:12px 0 0;color:#9cf;font-size:13px}#status.err{color:#f77}
+#warn{color:#fa0;text-align:center;font-size:13px;margin:12px 0 0}
+/* server table: fixed grid columns */
+#list{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;font-variant-numeric:tabular-nums}
+#list col.p{width:76px}#list col.v{width:96px}#list col.r{width:72px}#list col.j{width:74px}
+#list th{color:#888;font-weight:normal;font-size:12px;padding:4px 8px;border-bottom:1px solid #333;text-align:left}
+#list th.n,#list td.n{text-align:right}#list th.j,#list td.j{text-align:right}
+#list td{padding:7px 8px;border-bottom:1px solid #1a1a1a;vertical-align:middle}
+#list tbody tr{cursor:pointer}#list tbody tr:hover td,#list tbody tr:focus-within td{background:#0e1422}
+#list tr.own td{background:#0b1426}
+#list .map{color:#fff;font-weight:bold}#list .host,#list .who{font-size:12px;color:#777;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#list .who{color:#8ab}
+#list .note{font-size:11px;color:#888}#list .why{font-size:12px;color:#777}
+.tag{display:inline-block;font-size:10px;line-height:14px;padding:0 4px;margin-left:6px;border:1px solid #fa0;color:#fa0;vertical-align:2px;font-weight:normal;cursor:help}
+#list button{height:26px;padding:0 12px;font-size:13px;background:transparent;color:#f86;border-color:#f8382099}
+#list tr:hover button,#list tr:focus-within button{background:#f83820;color:#fff;border-color:#f83820}
+#list tr.off{cursor:default}#list tr.off td{color:#666;background:none}#list tr.off .map{color:#777}
+#list .m{display:none}
+#listnote{color:#999;font-size:13px;margin:8px 0}
+@media (max-width:560px){#card{padding:16px 14px;margin-top:10px}#list,#list tbody{display:block}#list colgroup,#list thead{display:none}
+  #list tr{display:grid;grid-template-columns:1fr auto;align-items:center;border-bottom:1px solid #1a1a1a;padding:6px 0}
+  #list td{border:0;padding:1px 6px;display:none}#list td.a{display:block}#list td.j{display:block;grid-row:1;grid-column:2}#list .m{display:block;font-size:12px;color:#999;margin-top:2px}
+  #list tr.own{background:#0b1426}#list tbody tr:hover,#list tbody tr:focus-within{background:#0e1422}#list tr td,#list tr:hover td,#list tr:focus-within td{background:none!important}}
+footer{margin-top:16px;padding-top:10px;border-top:1px solid #1a1a1a;font-size:12px;color:#777;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center}
+footer a{color:#7f9cff}footer button{all:unset;color:#7f9cff;text-decoration:underline;cursor:pointer}footer button:focus-visible{outline:2px solid #fff}footer span{cursor:help}
+</style></head>
 <body class="crt">
+<nav id="nav" aria-label="XPilot"><button id="home" class="brand" title="Server list">XPilot</button><button id="tab" aria-current="page">Servers</button>
+<button id="now" hidden title="Back to the game (Esc)"></button><button id="leave" hidden title="Disconnect and return to the server list">Leave</button>
+<span class="sp"></span><a href="https://www.xpilot.org/">www.xpilot.org</a></nav>
 <div id="stage"><div id="bezel"><div id="screen"><canvas id="c" width="1024" height="768" tabindex="0" aria-label="XPilot game screen"></canvas></div>
-<div id="badge"><span id="badgetxt">XPILOT&nbsp;4.5.5</span><span id="led" title="power"></span></div></div>
+<div id="badge"><span id="badgetxt">XPILOT</span><span id="led" title="power"></span></div></div>
 <dl id="legend" aria-label="Controls"><dt>A</dt><dd>turn left</dd><dt>S</dt><dd>turn right</dd><dt>Shift</dt><dd>thrust</dd><dt>Enter</dt><dd>fire</dd>
 <dt>Space</dt><dd>shield</dd><dt>F</dt><dd>refuel</dd><dt>M</dt><dd>message</dd><dt>Quit</dt><dd>leave server</dd></dl></div>
 <div id="log" role="log"></div>
-<div id="tools" hidden><button id="help" title="Servers" tabindex="-1">?</button></div>
-<div id="start" role="dialog" aria-labelledby="t"><div id="card">
+<div id="start" role="region" aria-labelledby="t"><div id="card">
 <h1 id="t">XPilot in your browser</h1>
-<p class="sub">The original clients (classic 4.5.5, XPilot NG and BloodsPilot), unmodified, running in a tiny Linux inside this page.</p>
-<p id="req">Needs a desktop or laptop with a keyboard and a recent Chrome, Edge, Firefox or Safari. The first load downloads about 13 MB (2 MB more for NG, 1.5 MB more for BloodsPilot) and takes a little while. Not for phones or tablets.</p>
-<p id="warn"></p>
-<form id="f"><label for="name">Pilot name</label>
-<input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="your pilot name">
-<label for="client">Client</label><select id="client" title="Auto: the NG client for NG/TNG servers (draws their polygon walls), classic 4.5.5 for the rest"><option value="auto">Auto</option><option value="classic">Classic 4.5.5</option><option value="ng">XPilot NG 4.7.3</option><option value="bp">BloodsPilot</option></select>
-<button id="quick" type="submit" title="Join the reachable server with free slots and the lowest ping (from our relay); prefers servers with players">Join first available</button>
-</form>
-<div id="status" aria-live="polite">Loading…</div>
-<h2>Servers <small id="age"></small></h2>
+<form id="f"><span class="field"><label for="name">Pilot name</label><input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="your pilot name"></span>
+<span class="field"><label for="client">Client</label><select id="client" title="Auto: the NG client for NG/TNG servers (it draws their polygon walls), classic 4.5.5 for the rest"><option value="auto">Auto</option><option value="classic">Classic 4.5.5</option><option value="ng">XPilot NG 4.7.3</option><option value="bp">BloodsPilot</option></select></span>
+<button id="quick" type="submit" title="Joins the reachable server with free slots and the lowest ping from our relay; prefers servers with players">Join first available</button></form>
+<div id="status" aria-live="polite" hidden></div><p id="warn" hidden></p>
+<h2>Servers <small id="age"></small> <small id="hid" class="hid" hidden></small></h2>
 <p id="listnote">Loading the server list…</p>
-<table id="list" hidden><thead><tr><th>Map</th><th>Players</th><th>Version</th><th></th></tr></thead><tbody></tbody></table>
-<p><button id="go" class="alt" disabled>Open the in-game server browser</button></p>
-<p><small><a href="https://www.xpilot.org/">www.xpilot.org</a> &middot; Also try <a href="https://xpilot.io/" rel="noopener">xpilot.io</a>, a separate modern remake.</small></p>
+<table id="list" hidden><colgroup><col><col class="p"><col class="v"><col class="r"><col class="j"></colgroup>
+<thead><tr><th>Map</th><th class="n" title="Players / bases">Players</th><th>Version</th><th class="n" title="Round trip from the play.xpilot.org relay to the server. Your game traffic goes through the relay, so add your own ping to it.">Ping</th><th class="j"><span hidden>Join</span></th></tr></thead><tbody></tbody></table>
+<footer><button id="go" type="button" disabled title="Start a client without joining; it has its own server list">In-game server browser</button>
+<a href="https://xpilot.io/" rel="noopener" title="A separate XPilot-style browser game (a different project with its own servers)">xpilot.io</a>
+<span id="req" title="Tested in desktop Chrome. About 14 MB with the classic client; the NG client adds about 2 MB, BloodsPilot about 1.4 MB.">Desktop browser + keyboard · ~14 MB first load</span></footer>
 </div></div>
 <script type="module">
-// Classic XPilot client, unmodified, in Linux-in-wasm (unkernel, pinned in package.json).
-// Guest: unkernel's base system + /xpilot-root.erofs (Xorg fbdev/evdev + xpilot), see image/.
-// Query: ?name=<nick> (implies autostart), ?server=<host[:port]> (join directly), ?client=classic|ng|bp, ?autostart=1, ?wisp=<url>, ?log=1.
+// XPilot clients (classic 4.5.5, XPilot NG, BloodsPilot) in Linux-in-wasm (unkernel, pinned in package.json).
+// Guest: unkernel's base system + /xpilot-root.erofs (Xorg fbdev/evdev + classic client) + optional client disks (image/, clients/).
+// Query: ?server=<host[:port]> (join directly), ?client=auto|classic|ng|bp, ?name=<nick>, ?autostart=1, ?wisp=<url>, ?log=1.
 import { createKernel, wispBackend, openHttpDisk, domCodeToLinux, checkSupport } from "/unkernel/web.mjs";
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const cleanServer = s => (s || "").replace(/[^A-Za-z0-9.:-]/g, "").slice(0, 80);
 const clean = s => (s || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 14);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 const WISP = q.get("wisp") || document.querySelector("meta[name=wisp]")?.content || `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/wisp/`;
-const logEl = $("log"), status = $("status"), warn = $("warn"), t0 = performance.now();
+const logEl = $("log"), status = $("status"), warn = $("warn"), start = $("start"), c = $("c"), g = c.getContext("2d"), t0 = performance.now();
 if (q.has("log")) logEl.classList.add("show");
 const log = (...a) => { const s = `[${((performance.now() - t0) / 1000).toFixed(1)}s] ` + a.join(" "); logEl.textContent += s + "\n"; console.log(s); logEl.scrollTop = 1e9; };
-const say = (s, isErr) => { status.textContent = s; status.style.color = isErr ? "#f66" : ""; log(s); };
-const fail = s => { say(s, true); logEl.classList.add("show"); };
+const say = (s, isErr) => { status.textContent = s || ""; status.hidden = !s; status.classList.toggle("err", !!isErr); if (s) log(s); };   // status line: only while loading / on errors
+const fail = s => say(s, true);
+const warnMsg = s => { warn.textContent = s; warn.hidden = !s; };
 addEventListener("unhandledrejection", e => { fail("Error: " + (e.reason?.message || e.reason) + " — reload the page to retry."); e.preventDefault(); });
 addEventListener("error", e => log("error:", e.message));
 window.__ready = false;
@@ -112,39 +140,42 @@ if (!saved) { saved = randomName(); try { localStorage.setItem("xpilot.name", sa
 $("name").value = clean(q.get("name")) || saved;
 const nick = () => { const n = clean($("name").value) || saved; try { localStorage.setItem("xpilot.name", n); } catch {} return n; };
 if (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches)
-  warn.textContent = "This looks like a phone or tablet. XPilot needs a physical keyboard; without one you can look around, but not fly.";
+  warnMsg("XPilot needs a physical keyboard. On a phone or tablet you can look around, but not fly.");
 
-// ---- live server list (play.xpilot.org/servers.json: the meta list the relay already uses as its allowlist) ----
-const OWN = /(^|\.)xpilot\.org$|^157\.230\.15\.236$/;           // our hosted server(s)
-const BETA = /\b(beta|test|testing|dev)\b/i;
-let launched = false, booted = false, pending = null, timer = 0, known = [];
-const CLIENTS = { classic: "classic 4.5.5", ng: "XPilot NG", bp: "BloodsPilot" };
-try { const c = q.get("client") || localStorage.getItem("xpilot.client"); if (c in CLIENTS || c === "auto") $("client").value = c; } catch {}
+// ---- live server list (play.xpilot.org/servers.json: the meta list, probed by the relay) ----
+const OWN = /(^|\.)xpilot\.org$|^157\.230\.15\.236$/;           // servers run by xpilot.org (the Tournament server on our droplet)
+const BETA = /\b(beta|test|testing|dev)\b/i, NG = /ng$/i;       // NG: XPilot NG / TNG servers (polygon maps)
+const CLIENTS = { classic: "classic 4.5.5", ng: "XPilot NG", bp: "BloodsPilot" }, SHORT = { classic: "classic 4.5.5", ng: "NG client", bp: "BloodsPilot" };
+let booted = false, pending = null, timer = 0, known = [], session = null, running = false, leaving = false, drawn = false, busy = false, runId = 0, script = "";
+try { const v = q.get("client") || localStorage.getItem("xpilot.client"); if (v in CLIENTS || v === "auto") $("client").value = v; } catch {}
 $("client").addEventListener("change", e => { try { localStorage.setItem("xpilot.client", e.target.value); } catch {} loadServers(); });
-const clientFor = version => { const c = $("client").value; return c !== "auto" ? c : /ng$/i.test(version || "") ? "ng" : "classic"; };
+const autoFor = version => NG.test(version || "") ? "ng" : "classic";
+const clientFor = version => { const v = $("client").value; return v !== "auto" ? v : autoFor(version); };
+const keyOf = s => `${s.join || s.host}:${s.port}`;
+const find = target => known.find(s => keyOf(s) === target || `${s.host}:${s.port}` === target);
 // "Join first available": reachable, compatible, free slots; lowest relay ping (the game traffic goes through
-// the relay, so that is the path that matters), servers with players count as 40 ms closer, NG servers 30 ms
-// further (walls are approximate in the classic client). Falls back to our Tournament server.
+// the relay), servers with players count as 40 ms closer, NG servers 30 ms further unless the NG client is used.
 function bestServer() {
-  const c = known.filter(s => s.reachable !== false && s.compatible !== false && s.users < s.bases && s.rtt != null);
+  const ok = known.filter(s => s.reachable !== false && s.compatible !== false && s.users < s.bases && s.rtt != null);
   const score = s => s.rtt - (s.users > 0 ? 40 : 0) + (NG.test(s.version) && clientFor(s.version) !== "ng" ? 30 : 0);
-  c.sort((a, b) => score(a) - score(b));
-  return c[0] ? [`${c[0].join}:${c[0].port}`, clientFor(c[0].version)] : ["157.230.15.236:15345", clientFor("4.5.5")];
+  ok.sort((a, b) => score(a) - score(b));
+  return ok[0] ? [keyOf(ok[0]), clientFor(ok[0].version)] : ["157.230.15.236:15345", clientFor("4.5.5")];
 }
-const NG = /ng$/i;                                               // XPilot NG / TNG servers (polygon maps)
 function row(s) {
   const own = OWN.test(s.host) || OWN.test(s.join || ""), beta = BETA.test(`${s.map} ${s.host} ${s.version}`);
-  const ok = s.compatible !== false, ng = NG.test(s.version);
-  const target = `${s.join || s.host}:${s.port}`, who = s.players.length ? s.players.join(", ") : "";
-  const ver = esc(s.version) + (ng && ok && clientFor(s.version) !== "ng" ? `<div class="note" title="XPilot NG server: it accepts this classic client, but polygon walls are drawn approximately.">walls approximate</div>` : "");
-  return `<tr class="${own ? "own" : ""}${ok ? "" : " off"}"${ok ? "" : ` title="${esc(s.reason || "not compatible")}"`}><td><span class="map">${esc(s.map)}</span>${own ? '<span class="tag">official</span>' : ""}${beta ? '<span class="tag">beta</span>' : ""}
-    <div class="host">${esc(s.host)}:${s.port}${s.rtt != null ? ` &middot; ${s.rtt} ms from relay` : ""}</div>${who ? `<div class="who">${esc(who)}</div>` : ""}</td>
-    <td class="n">${s.users} / ${s.bases}<span class="pl"> players</span>${s.queue ? ` (+${s.queue} queued)` : ""}</td><td class="v">${ver}</td>
-    <td class="j">${ok ? `<button data-join="${esc(target)}" data-client="${clientFor(s.version)}" aria-label="Join ${esc(s.map)} on ${esc(s.host)}">Join</button>` : `<span class="why">${esc(s.reason || "not compatible")}</span>`}</td></tr>`;
+  const ok = s.compatible !== false, ng = NG.test(s.version), cl = clientFor(s.version);
+  const who = s.players.length ? s.players.join(", ") : "", ping = s.rtt != null ? `${s.rtt} ms` : "–";
+  const players = `${s.users} / ${s.bases}${s.queue ? ` +${s.queue}` : ""}`;
+  const approx = ng && ok && cl !== "ng" ? `<div class="note" title="XPilot NG server: it accepts this client, but polygon walls are drawn approximately. Auto uses the NG client here.">walls approx.</div>` : "";
+  return `<tr class="${own ? "own" : ""}${ok ? "" : " off"}"${ok ? "" : ` title="${esc(s.reason || "not compatible")}"`}>
+    <td class="a"><span class="map">${esc(s.map)}</span>${own ? '<span class="tag" title="Run by xpilot.org">official</span>' : ""}${beta ? '<span class="tag">beta</span>' : ""}
+    <div class="host">${esc(s.host)}:${s.port}</div>${who ? `<div class="who">${esc(who)}</div>` : ""}<div class="m">${players} players · ${esc(s.version)} · ${ping}</div></td>
+    <td class="n">${players}</td><td>${esc(s.version)}${approx}</td><td class="n">${ping}</td>
+    <td class="j">${ok ? `<button data-join="${esc(keyOf(s))}" data-client="${cl}" aria-label="Join ${esc(s.map)} (${esc(s.host)}) with the ${CLIENTS[cl]} client">Join</button>` : `<span class="why">${esc(s.reason || "not compatible")}</span>`}</td></tr>`;
 }
 async function loadServers() {
   clearTimeout(timer); timer = setTimeout(loadServers, 30000);
-  if ($("start").classList.contains("gone")) return;
+  if (start.classList.contains("gone")) return;
   try {
     const r = await fetch("/servers.json", { cache: "no-cache" }); if (!r.ok) throw new Error(r.status);
     const { servers: all = [] } = await r.json();
@@ -154,74 +185,128 @@ async function loadServers() {
     servers.sort((a, b) => rank(b) - rank(a));
     $("list").tBodies[0].innerHTML = servers.map(row).join("");
     $("list").hidden = !servers.length;
-    $("listnote").textContent = (servers.length ? "Servers that answered just now. Official servers first, then by players. Auto picks the NG client for NG servers." :
-      "No reachable servers right now. Try again in a minute, or open the in-game server browser.") +
-      (hidden ? ` ${hidden} listed server${hidden > 1 ? "s" : ""} did not answer and ${hidden > 1 ? "are" : "is"} hidden.` : "");
-    $("age").textContent = servers.length ? `${servers.length} online` : "";
+    $("listnote").hidden = !!servers.length;
+    $("listnote").textContent = "No reachable servers right now. Try again in a minute, or open the in-game server browser.";
+    $("age").textContent = `${servers.length} online`;
+    $("hid").hidden = !hidden; $("hid").textContent = `· ${hidden} hidden`;
+    $("hid").title = `${hidden} server${hidden > 1 ? "s are" : " is"} on the meta list but did not answer our relay's probe in the last 5 minutes.`;
   } catch (e) {
-    $("list").hidden = true;
-    $("listnote").textContent = "The server list is unavailable right now (the meta server or relay may be down). You can still try the in-game server browser.";
+    $("list").hidden = true; $("listnote").hidden = false;
+    $("listnote").textContent = "The server list is unavailable right now. You can still try the in-game server browser.";
   }
 }
 $("f").addEventListener("submit", e => { e.preventDefault(); join(...bestServer()); });
-$("list").addEventListener("click", e => { const b = e.target.closest("button[data-join]"); if (b) join(b.dataset.join, b.dataset.client); });
+$("list").addEventListener("click", e => { const b = e.target.closest("tr")?.querySelector("button[data-join]"); if (b && !b.disabled) join(b.dataset.join, b.dataset.client); });
 function join(target, client = "classic") {
   target = cleanServer(target); if (!(client in CLIENTS)) client = "classic";
-  if (launched) { location.href = `?name=${encodeURIComponent(nick())}&server=${encodeURIComponent(target)}&client=${client}`; return; }  // switch server: restart the client
-  if (!booted) { pending = [target, client]; say(`Will join ${target} as soon as Linux has started…`); return; }
+  if (!booted) { pending = [target, client]; say(`Will join ${find(target)?.map || target} as soon as Linux has started…`); return; }
   launch(target, client);
 }
-loadServers();
+const listReady = loadServers();
+
+// ---- views: global nav, server list over the monitor, game ----
+function setNav() {
+  const inGame = !!session && start.classList.contains("gone");
+  $("now").hidden = $("leave").hidden = !session;
+  if (session) $("now").innerHTML = `<b>${esc(session.label)}</b> <span>· ${esc(SHORT[session.client])}</span>`;
+  inGame ? $("tab").removeAttribute("aria-current") : $("tab").setAttribute("aria-current", "page");
+  inGame ? $("now").setAttribute("aria-current", "page") : $("now").removeAttribute("aria-current");
+}
+function showList(msg, isErr) { start.classList.remove("gone"); setNav(); if (msg !== undefined) say(msg, isErr); loadServers(); }
+function showGame() { if (!session) return; start.classList.add("gone"); setNav(); c.focus(); }
+$("home").addEventListener("click", () => showList());
+$("tab").addEventListener("click", () => showList());
+$("now").addEventListener("click", showGame);
+$("leave").addEventListener("click", () => leave());
+addEventListener("popstate", e => { if (session && !e.state?.game) leave(); });   // browser Back: game -> list
 
 const sup = await checkSupport();
 if (!sup.ok) {
-  warn.innerHTML = "This browser can't run the in-page client (" + esc(sup.problems.join("; ")) +
-    "). Use a recent desktop Chrome or Edge (137+), Firefox (153+) or Safari (27+).";
-  status.textContent = ""; for (const b of document.querySelectorAll("#list button,#go,#quick")) b.disabled = true;
+  warnMsg("This browser can't run the in-page client (" + sup.problems.join("; ") + "). It has been tested in desktop Chrome.");
+  for (const b of document.querySelectorAll("#list button,#go,#quick")) b.disabled = true;
   $("list").addEventListener("click", e => e.stopImmediatePropagation(), true); throw new Error("unsupported");
 }
 // The relay carries the game traffic; say so early if it is down instead of failing later.
 const ws = new WebSocket(WISP); const relayT = setTimeout(() => ws.close(), 8000);
 ws.onopen = () => { clearTimeout(relayT); ws.close(); };
-ws.onerror = () => { warn.textContent ||= "The game relay is not reachable right now, so joining will fail. Try again in a few minutes."; };
+ws.onerror = () => { if (warn.hidden) warnMsg("The game relay is not reachable right now, so joining will fail. Try again in a few minutes."); };
 // Download + boot while the player picks a name and a server.
-const prog = setInterval(() => { const mb = performance.getEntriesByType("resource").reduce((n, r) => n + (r.transferSize || 0), 0) / 1048576;
-  if (!booted && !pending) say(`Downloading and starting Linux… ${mb.toFixed(1)} MB`); }, 400);
-say("Downloading and starting Linux…");
+const prog = setInterval(() => { const mb = performance.getEntriesByType("resource").reduce((n, r) => n + (r.transferSize || 0), 0) / 1e6;
+  if (!booted && !pending) say(`Loading… ${mb.toFixed(1)} MB`); }, 400);
+say("Loading…");
 const vm = await createKernel({
   // read lazily with Range requests, mounted read-only; the NG and BloodsPilot disks are only read when chosen
   disks: await Promise.all(["/xpilot-root.erofs", "/xpilot-ng.erofs", "/bloodspilot.erofs"].map(u => openHttpDisk(u))),
   net: wispBackend(WISP),                                       // TCP (meta list) + UDP (game) via our gateway
   display: { width: 1024, height: 768 }, memoryMiB: 256,
 });
-booted = true; clearInterval(prog); window.vm = vm;
-say("Ready. Pick a server and click Join."); $("go").disabled = false;
-const c = $("c"), g = c.getContext("2d"); let frames = 0, drawn = false;
+booted = true; clearInterval(prog); window.vm = vm; $("go").disabled = false;
+if (!pending) say("");
+const sh = window.sh = async cmd => (await vm.exec("sh", ["-c", cmd])).stdout;
+let frames = 0;
+(function draw() { const f = vm.frame(); if (f) { g.putImageData(new ImageData(f.data, f.width, f.height), 0, 0); frames++;
+    if (session && !drawn && f.data.some((v, i) => i % 4 !== 3 && v > 16)) { drawn = true; say(""); showGame(); } }
+  requestAnimationFrame(draw); })();
+setInterval(() => { window.__fps = frames; frames = 0; }, 1000);
+
+// One client session at a time (start.sh). When it exits (Quit, kicked, error), go back to the list.
+async function stopClient() {
+  runId++; running = false;   // the watcher of the old run stops
+  await sh("kill -TERM $(cat /xp-client.pid) 2>/dev/null; i=0; while [ ! -e /xp-exit ] && [ $i -lt 30 ]; do sleep 0.1; i=$((i+1)); done; [ -e /xp-exit ] || kill -KILL $(cat /xp-client.pid) 2>/dev/null; sleep 0.3");
+}
+async function watch(run) {
+  while (run === runId) { await sleep(1000); if (run !== runId) return;
+    const out = (await sh("cat /xp-exit 2>/dev/null")).trim();
+    if (out !== "" && run === runId) { running = false; return exited(+out); } }
+}
+function reason(tail, code) {   // a short, human line from the end of the client log
+  const lines = tail.split("\n").map(l => l.replace(/^[\w.-]+: (ERROR|INFO|WARNING): /, "").replace(/^\[[^\]]*\]\s*/, "").trim())
+    .filter(l => l && !/^(Retrying|Conf_|=+$|Copyright|XPilot .* comes with|provided LICENSE|Cannot find picture|failed to create directory)/i.test(l));
+  const hit = [...lines].reverse().find(l => /server|connect|full|refus|timed? ?out|version|denied|kick|lost|no response|can't|cannot|unable|fail/i.test(l));
+  return (hit || (/Retrying/.test(tail) ? "the server did not respond" : `it stopped unexpectedly (exit code ${code})`)).slice(0, 140);
+}
+async function exited(code) {
+  const s = session; session = null; drawn = false; setNav();
+  if (history.state?.game) history.back();
+  if (leaving || code === 0 || code === 143) { leaving = false; return showList(""); }
+  const tail = await sh("tail -n 40 /xp-client.log");
+  log("client exit", code, tail.slice(-400));
+  showList(`The ${CLIENTS[s.client]} client exited: ${reason(tail, code)}`, true);
+}
+async function leave() {
+  if (!session) return showList();
+  leaving = true; const wasRunning = running;
+  if (wasRunning) await stopClient();
+  session = null; drawn = false; leaving = false;
+  if (history.state?.game) history.back();
+  showList("");
+}
 async function launch(server = "", client = "classic") {
-  if (launched) return; launched = true; $("go").disabled = true;
-  const NAME = nick();
-  $("badgetxt").textContent = { classic: "XPILOT 4.5.5", ng: "XPILOT NG", bp: "BLOODSPILOT" }[client] || "XPILOT";
-  say(server ? `Starting the ${CLIENTS[client]} client and joining ${server} as ${NAME}…` : `Starting X and the ${CLIENTS[client]} client…`);
-  const script = await (await fetch("/start.sh")).text();
-  const r = await vm.exec("sh", ["-s", NAME, server, client], { input: script });   // start.sh detaches; exec returns
-  log(r.stdout.trim(), r.stderr.trim());
-  (function draw() { const f = vm.frame(); if (f) { g.putImageData(new ImageData(f.data, f.width, f.height), 0, 0); frames++;
-      if (!drawn && f.data.some((v, i) => i % 4 !== 3 && v > 16)) { drawn = true; $("start").classList.add("gone"); $("tools").hidden = false; c.focus(); } }
-    requestAnimationFrame(draw); })();
-  setTimeout(() => { if (!drawn) fail("XPilot did not appear on screen. Reload the page to retry."); }, 45000);
-  window.__ready = true; log("ready");
+  if (busy) return; busy = true;
+  try {
+    if (running) { leaving = true; await stopClient(); leaving = false; }
+    const NAME = nick(), run = ++runId;
+    session = { target: server, client, label: server ? (find(server)?.map || server) : "In-game server browser" }; drawn = false;
+    $("badgetxt").textContent = { classic: "XPILOT 4.5.5", ng: "XPILOT NG", bp: "BLOODSPILOT" }[client] || "XPILOT";
+    say(server ? `Joining ${session.label} with the ${CLIENTS[client]} client…` : `Starting the ${CLIENTS[client]} client…`);
+    script ||= await (await fetch("/start.sh")).text();
+    const r = await vm.exec("sh", ["-s", NAME, server, client], { input: script });   // start.sh backgrounds the client and returns
+    log(r.stdout.trim(), r.stderr.trim());
+    running = true; setNav(); watch(run);
+    const url = server ? `?server=${encodeURIComponent(server)}&client=${client}` : `?autostart=1&client=${client}`;
+    history.state?.game ? history.replaceState({ game: 1 }, "", url) : history.pushState({ game: 1 }, "", url);
+    const me = session; setTimeout(() => { if (session === me && !drawn && running) fail("XPilot did not appear on screen. Reload the page to retry."); }, 45000);
+    window.__ready = true; log("ready");
+  } finally { busy = false; }
 }
 $("go").addEventListener("click", () => launch("", $("client").value === "auto" ? "classic" : $("client").value));
-const hideCard = () => { $("start").classList.add("gone"); c.focus(); };
-$("help").addEventListener("click", () => { $("start").classList.remove("gone");
-  say("Join switches server (the client restarts). Click outside this box or press Esc to go back."); $("go").hidden = true; loadServers(); });
-$("start").addEventListener("mousedown", e => { if (drawn && e.target.id === "start") hideCard(); });
-setInterval(() => { window.__fps = frames; frames = 0; }, 1000);
+start.addEventListener("mousedown", e => { if (session && drawn && e.target === start) showGame(); });
 // keyboard -> guest evdev while the game is showing; drop browser autorepeat; keep game keys away from the browser
 const held = new Set();
 for (const type of ["keydown", "keyup"]) addEventListener(type, e => {
-  if (!drawn) return;
-  if (!$("start").classList.contains("gone")) { if (e.code === "Escape" && type === "keydown") hideCard(); return; }
+  if (!session || !drawn) return;
+  if (!start.classList.contains("gone")) { if (e.code === "Escape" && type === "keydown") showGame(); return; }
+  if (document.activeElement && document.activeElement !== c && document.activeElement !== document.body) return;   // nav buttons keep Tab/Enter
   const k = domCodeToLinux(e.code); if (!k) return; e.preventDefault();
   const down = type === "keydown"; if (down && held.has(k)) return;
   down ? held.add(k) : held.delete(k); vm.evdev.key(k, down);
@@ -233,7 +318,13 @@ c.addEventListener("mousemove", e => vm.evdev.moveTo(...pos(e)));
 c.addEventListener("mousedown", e => { c.focus(); vm.evdev.moveTo(...pos(e)); vm.evdev.tabletButton(272 + e.button, true); e.preventDefault(); });
 c.addEventListener("mouseup", e => vm.evdev.tabletButton(272 + e.button, false));
 c.addEventListener("contextmenu", e => e.preventDefault());
-window.sh = async (cmd) => (await vm.exec("sh", ["-c", cmd])).stdout;
 if (pending) launch(...pending);
-else if (q.has("server") || q.has("name") || q.has("autostart")) launch(cleanServer(q.get("server")), q.get("client") in CLIENTS ? q.get("client") : "classic");
-</script></body></html>
+else if (q.has("server") || q.has("name") || q.has("autostart")) {
+  await listReady;   // ?server= without &client= uses Auto (NG client for NG/TNG servers)
+  const target = cleanServer(q.get("server")), v = q.get("client");
+  const client = v in CLIENTS ? v : target ? autoFor(find(target)?.version) : "classic";
+  history.replaceState(null, "", location.pathname);   // so Back from the game lands on the list
+  launch(target, client);
+}
+</script>
+</body></html>
