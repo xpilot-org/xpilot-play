@@ -1,0 +1,12 @@
+import { createKernel, fetchDistro, directBackend } from "unkernel";
+const t0 = Date.now();
+const distro = await fetchDistro("debian");
+console.log("distro", distro, (Date.now()-t0)/1000);
+const vm = await createKernel({ distro, net: directBackend(), display: { width: 1024, height: 768 }, memoryMiB: 768 });
+console.log("booted", (Date.now()-t0)/1000);
+const r = await vm.exec("sh", ["-c", "uname -a; cat /etc/debian_version; ls -l /dev/fb0 /dev/input/; ip -4 addr; free -m; nproc"]);
+console.log(r.stdout ? r.stdout : r);
+const r2 = await vm.exec("bash", ["-c", "time (sudo apt-get update -qq 2>&1 | tail -2); echo APT_DONE"]);
+console.log(r2.stdout, r2.stderr);
+await vm.exec("poweroff", []).catch(()=>{});
+process.exit(0);
