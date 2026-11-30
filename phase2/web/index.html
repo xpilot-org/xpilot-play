@@ -175,13 +175,14 @@ const find = target => known.find(s => keyOf(s) === target || `${s.host}:${s.por
 function row(s) {   // fixed two-line row: name / host · version · players (so refreshes never change its height)
   const beta = BETA.test(`${s.map} ${s.host} ${s.version}`), key = keyOf(s);
   const ok = s.compatible !== false, cls = clientsFor(s.version), cl = cls[0], busy = joining === key;
-  const who = s.players.join(", "), ping = s.rtt != null ? `${s.rtt} ms` : "–";
+  const who = s.players.join(", "), eff = s.rtt != null && relayRtt != null ? s.rtt + relayRtt : null;
+  const ping = eff != null ? `${eff} ms` : "–", pingTip = eff != null ? `Estimated round trip for you: ~${relayRtt} ms browser↔relay + ${s.rtt} ms relay↔server (your game traffic goes through our relay)` : "Measuring your round trip to the relay…";
   const menu = cls.length > 1 && !busy ? `<button class="btn tog" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Other clients for ${esc(s.map)}" title="Join with another client">▾</button>
     <div class="menu" role="menu" hidden>${cls.map(c => `<button class="mi" role="menuitem" data-join="${esc(key)}" data-client="${c}">${CLIENTS[c]}${c === cl ? " <small>default</small>" : ""}</button>`).join("")}</div>` : "";
   return `<div class="row${ok ? "" : " off"}" data-key="${esc(key)}"${ok ? "" : ` title="${esc(s.reason || "not compatible")}"`}>
     <div class="a"><div class="l1"><span class="map">${esc(s.map)}</span>${beta ? '<span class="tag">beta</span>' : ""}</div>
     <div class="host"${who ? ` title="${esc(who)}"` : ""}>${esc(s.host)}:${s.port} · ${esc(s.version)}${who ? ` · <span class="who">${esc(who)}</span>` : ""}</div></div>
-    ${ok ? `<span class="n pl" title="Players / bases">${s.users}/${s.bases}${s.queue ? ` +${s.queue}` : ""}</span><span class="n pg" title="Round trip from our relay to the server; your game traffic goes through the relay">${ping}</span>
+    ${ok ? `<span class="n pl" title="Players / bases">${s.users}/${s.bases}${s.queue ? ` +${s.queue}` : ""}</span><span class="n pg" title="${esc(pingTip)}">${ping}</span>
     <span class="jb${busy ? " busy" : ""}"><button class="btn main${busy ? " busy" : ""}" type="button" data-join="${esc(key)}" data-client="${cl}" aria-label="Join ${esc(s.map)} (${esc(s.host)}) with the ${CLIENTS[cl]} client">${busy ? "Joining…" : "Join"}</button>${menu}</span>`
     : `<span class="why">${esc(s.reason || "not compatible")}</span>`}</div>`;
 }
@@ -214,11 +215,26 @@ function render() {
     want.forEach((el, i) => { if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });   // moves only when needed
   }
 }
+// Browser<->relay round trip: the relay (wisp gateway) runs behind the same Caddy on the same droplet as this page,
+// so a tiny same-origin HEAD measures that leg. Min of 3 (server timing via Resource Timing when available).
+let relayRtt = null;
+async function measureRelay() {
+  let best = Infinity;
+  for (let i = 0; i < 3; i++) {
+    const url = `/start.sh?rtt=${Date.now()}${i}`, t0 = performance.now();
+    try { await fetch(url, { method: "HEAD", cache: "no-store" }); } catch { continue; }
+    const e = performance.getEntriesByName(new URL(url, location.href).href).pop();
+    const ms = e && e.responseStart > 0 && e.requestStart > 0 ? e.responseStart - e.requestStart : performance.now() - t0;
+    best = Math.min(best, ms);
+  }
+  performance.clearResourceTimings?.();
+  if (best < Infinity) relayRtt = Math.max(1, Math.round(best));
+}
 async function loadServers() {
   clearTimeout(timer); timer = setTimeout(loadServers, 30000);
   if (start.classList.contains("gone")) return;
   try {
-    const r = await fetch("/servers.json", { cache: "no-cache" }); if (!r.ok) throw new Error(r.status);
+    const [r] = await Promise.all([fetch("/servers.json", { cache: "no-cache" }), measureRelay()]); if (!r.ok) throw new Error(r.status);
     const { servers: all = [] } = await r.json();
     const servers = all.filter(s => s.reachable !== false), hidden = all.length - servers.length;
     const rank = s => (s.compatible !== false ? 1e7 : 0) + (OWN.test(s.host) || OWN.test(s.join || "") || BETA.test(`${s.map} ${s.host} ${s.version}`) ? 1e6 : 0) + s.users * 1000 + s.bases;
