@@ -1,0 +1,43 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>XPilot (classic) in your browser</title>
+<style>
+ html,body{margin:0;height:100%;background:#000;color:#9cf;font:14px/1.4 monospace}
+ #bar{position:fixed;bottom:0;left:0;right:0;padding:4px 8px;background:#000c;z-index:2;transition:opacity .5s}
+ #bar.hide{opacity:0} #bar:hover{opacity:1}
+ #screen{position:absolute;top:0;bottom:0;left:0;right:0}
+ kbd{border:1px solid #469;padding:0 3px;border-radius:3px}
+</style></head>
+<body>
+<div id="bar"><b>XPilot 4.5.5</b> &middot; <span id="status">connecting…</span> &middot;
+ click the game to focus &middot; keys: <kbd>A</kbd>/<kbd>S</kbd> turn, <kbd>Shift</kbd> thrust,
+ <kbd>Enter</kbd> fire, <kbd>Space</kbd> shield <kbd>Tab</kbd> mine, <kbd>F</kbd> refuel, <kbd>M</kbd> talk &middot; <button id="fs">Fullscreen + key lock</button></div>
+<div id="screen"></div>
+<script type="module">
+import RFB from './core/rfb.js';
+const st = document.getElementById('status');
+const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+const path = new URLSearchParams(location.search).get('path') || 'websockify';
+let rfb, tries = 0;
+function connect() {
+  rfb = new RFB(document.getElementById('screen'), `${proto}://${location.host}/${path}`);
+  rfb.scaleViewport = true;      // fit 1024x768 to window
+  rfb.resizeSession = false;
+  rfb.focusOnClick = true;
+  rfb.qualityLevel = 6; rfb.compressionLevel = 2;
+  rfb.addEventListener('connect', () => { tries = 0; st.textContent = 'connected'; rfb.focus();
+    setTimeout(() => document.getElementById('bar').classList.add('hide'), 8000); });
+  rfb.addEventListener('disconnect', e => {
+    if (!e.detail.clean && tries++ < 10) { st.textContent = 'reconnecting…'; setTimeout(connect, 500); }
+    else st.textContent = e.detail.clean ? 'disconnected' : 'connection lost'; });
+  window.rfb = rfb;
+}
+connect();
+// keep browser from eating game keys (space scroll, tab focus, backspace nav)
+addEventListener('keydown', e => { if ([' ','Tab','Backspace','ArrowUp','ArrowDown'].includes(e.key)) e.preventDefault(); }, {capture:true});
+// Fullscreen + Keyboard Lock (Chromium) so Ctrl-W/Ctrl-T/Esc etc. reach the game
+document.getElementById('fs').onclick = async () => {
+  await document.documentElement.requestFullscreen();
+  if (navigator.keyboard?.lock) { try { await navigator.keyboard.lock(); } catch {} }
+  rfb.focus();
+};
+</script></body></html>

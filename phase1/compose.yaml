@@ -1,0 +1,50 @@
+# XPilot in the browser, phase 1 (Xvfb + x11vnc + noVNC, one container per player).
+#   docker compose up -d --build            -> http://localhost:8080/  (broker landing page)
+#   docker compose --profile static up -d   -> also two fixed sessions on :16081 / :16082 for testing
+name: xpilot-browser
+services:
+  server:                                   # local classic test server (robots included)
+    build: { context: ., target: server, additional_contexts: { xpsrc: ../src } }
+    image: xpilot-browser-testserver:4.5.5
+    command: ["-map", "/opt/xpilot/lib/xpilot/maps/default.xp"]
+    networks: [xpilot]
+    # ports: ["15345:15345/udp", "15345:15345/tcp"]   # only if outside clients should join too
+
+  web-image:                                # build-only: the per-player session image the broker launches
+    build: { context: ., target: web, additional_contexts: { xpsrc: ../src } }
+    image: xpilot-browser-web:4.5.5
+    profiles: [build]
+
+  broker:
+    image: node:24-alpine
+    command: ["node", "/app/broker.mjs"]
+    volumes:
+      - ./broker:/app:ro
+      - /var/run/docker.sock:/var/run/docker.sock      # starts/stops session containers
+    environment:
+      IMAGE: xpilot-browser-web:4.5.5
+      NETWORK: xpilot
+      MAX_SESSIONS: "6"
+      IDLE_SECS: "120"
+      XPILOT_ARGS: "-join server"   # "" => welcome screen with meta server list (Internet/Local)
+      # EXTRA_HOSTS: "meta.xpilot.org:45.55.104.252"
+    ports: ["127.0.0.1:8080:8080"]  # put Caddy/nginx with TLS in front in production
+    networks: [xpilot]
+    depends_on: [server]
+
+  player1: &player
+    image: xpilot-browser-web:4.5.5
+    profiles: [static]
+    environment: { XPILOT_NAME: player1, XPILOT_ARGS: "-join server" }
+    ports: ["127.0.0.1:16081:6080"]
+    shm_size: 64m
+    mem_limit: 256m
+    cpus: 1.0
+    networks: [xpilot]
+  player2:
+    <<: *player
+    environment: { XPILOT_NAME: player2, XPILOT_ARGS: "-join server" }
+    ports: ["127.0.0.1:16082:6080"]
+
+networks:
+  xpilot: { name: xpilot }

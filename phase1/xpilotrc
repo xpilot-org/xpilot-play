@@ -1,0 +1,3 @@
+! Browser-friendly defaults for the streamed client.
+! Ctrl is a refuel key by default, but Ctrl+W/T/N are browser shortcuts outside fullscreen+keyboard-lock.
+xpilot.keyRefuel: f
