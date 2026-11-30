@@ -4,6 +4,8 @@
 set -eu
 cd "$(dirname "$0")"; P=../phase2
 [ -d $P/node_modules/unkernel ] || (cd $P && npm ci --ignore-scripts)
+# ARTIFACTS=dir: take the prebuilt disks (xpilot-root.erofs, xpilot-ng.erofs, bloodspilot.erofs) from one folder
+if [ -n "${ARTIFACTS:-}" ]; then IMAGE=${IMAGE:-$ARTIFACTS/xpilot-root.erofs}; CLIENTS_DIR=${CLIENTS_DIR:-$ARTIFACTS}; fi
 IMG=${IMAGE:-$P/image/out/xpilot-root.erofs}
 [ -f "$IMG" ] || { echo "missing $IMG: build it with (cd phase2 && npm run image)"; exit 1; }
 mkdir -p site; find site -mindepth 1 -delete; mkdir -p site/unkernel   # keep the dir: Caddy bind-mounts it

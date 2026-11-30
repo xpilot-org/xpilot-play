@@ -181,7 +181,7 @@ function row(s) {   // fixed two-line row: name / host · version · players (so
     <div class="menu" role="menu" hidden>${cls.map(c => `<button class="mi" role="menuitem" data-join="${esc(key)}" data-client="${c}">${CLIENTS[c]}${c === cl ? " <small>default</small>" : ""}</button>`).join("")}</div>` : "";
   return `<div class="row${ok ? "" : " off"}" data-key="${esc(key)}"${ok ? "" : ` title="${esc(s.reason || "not compatible")}"`}>
     <div class="a"><div class="l1"><span class="map">${esc(s.map)}</span>${beta ? '<span class="tag">beta</span>' : ""}</div>
-    <div class="host"${who ? ` title="${esc(who)}"` : ""}>${esc(s.host)}:${s.port} · ${esc(s.version)}${who ? ` · <span class="who">${esc(who)}</span>` : ""}</div></div>
+    <div class="host"${who ? ` title="${esc(who)}"` : ""}>${esc(s.version)} · ${esc(s.host)}:${s.port}${who ? ` · <span class="who">${esc(who)}</span>` : ""}</div></div>
     ${ok ? `<span class="n pl" title="Players / bases">${s.users}/${s.bases}${s.queue ? ` +${s.queue}` : ""}</span><span class="n pg" title="${esc(pingTip)}">${ping}</span>
     <span class="jb${busy ? " busy" : ""}"><button class="btn main${busy ? " busy" : ""}" type="button" data-join="${esc(key)}" data-client="${cl}" aria-label="Join ${esc(s.map)} (${esc(s.host)}) with the ${CLIENTS[cl]} client">${busy ? "Joining…" : "Join"}</button>${menu}</span>`
     : `<span class="why">${esc(s.reason || "not compatible")}</span>`}</div>`;
