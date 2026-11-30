@@ -13,7 +13,8 @@ ws.onmessage = e => { const m = JSON.parse(e.data); if (p.has(m.id)) { p.get(m.i
   if (m.method === "Network.loadingFailed") console.log("  net fail:", urls[m.params.requestId], m.params.errorText, m.params.blockedReason || "", m.params.corsErrorStatus ? JSON.stringify(m.params.corsErrorStatus) : "");
   if (m.method === "Network.responseReceived" && m.params.response.status >= 400) console.log("  http", m.params.response.status, m.params.response.url);
   if (m.method === "Network.webSocketFrameReceived") wsIn += m.params.response.payloadData.length;
-  if (m.method === "Network.webSocketFrameSent") wsOut += m.params.response.payloadData.length;
+  if (m.method === "Network.webSocketFrameSent") { wsOut += m.params.response.payloadData.length; if (process.env.DUMP_WS) { const b = Buffer.from(m.params.response.payloadData, "base64"); console.log("  ws>", b[0], b.length > 4 ? b.readUInt32LE(1) : "", b.length - 5, b.subarray(5, 24).toString("hex")); } }
+  if (m.method === "Network.webSocketFrameReceived" && process.env.DUMP_WS) { const b = Buffer.from(m.params.response.payloadData, "base64"); console.log("  ws<", b[0], b.length > 4 ? b.readUInt32LE(1) : "", b.length - 5, b.subarray(5, 24).toString("hex")); }
   if (m.method === "Runtime.consoleAPICalled") console.log("  page:", m.params.args.map(a => a.value ?? a.description).join(" ").slice(0, 300));
   if (m.method === "Runtime.exceptionThrown") EXC.push(1), console.log("  EXC:", JSON.stringify(m.params.exceptionDetails).slice(0, 400)); };
 const send = (method, params = {}) => new Promise(r => { const i = ++id; p.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });

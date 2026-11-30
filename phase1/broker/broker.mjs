@@ -19,7 +19,7 @@ const sessions = new Map(); // id -> {cid, ip, ws:0, last}
 
 function docker(method, path, body) {
   return new Promise((res, rej) => {
-    const req = http.request({ socketPath: '/var/run/docker.sock', method, path: '/v1.43' + path,
+    const req = http.request({ socketPath: '/var/run/docker.sock', method, path: '/v' + (process.env.DOCKER_API || '1.41') + path,   // 1.41 = Docker 20.10, still accepted by current engines
       headers: { 'content-type': 'application/json' } }, r => {
       let d = ''; r.on('data', c => d += c); r.on('end', () => r.statusCode < 300 ? res(d ? JSON.parse(d) : {}) : rej(new Error(`${r.statusCode} ${d}`)));
     });
