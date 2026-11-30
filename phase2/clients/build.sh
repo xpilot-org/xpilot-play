@@ -23,7 +23,7 @@ make -j"$(nproc)" -C lib >/dev/null; make -j"$(nproc)" -C src/common >/dev/null;
 mkdir -p /root/ng/bin /root/ng/lib /root/ng/share
 cp src/client/x11/xpilot-ng-x11 /root/ng/bin/; $T-strip /root/ng/bin/xpilot-ng-x11
 make -C lib install DESTDIR=/tmp/ngi >/dev/null; cp -r /tmp/ngi/run/ng/share/* /root/ng/share/
-cp COPYING /root/ng/COPYING; echo "XPilot NG 4.7.3, github.com/xpilot-org/xpilot-ng @ $(git rev-parse HEAD)" > /root/ng/SOURCE
+cp COPYING /root/ng/COPYING; echo "XPilot NG 4.7.3, github.com/ksoderbl/xpilot-ng @ $(git rev-parse HEAD)" > /root/ng/SOURCE
 libs /root/ng/bin/xpilot-ng-x11 /root/ng
 # BloodsPilot X11 client
 cd /src/bp
@@ -33,7 +33,7 @@ cmake -S . -B b -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=aarch64 -DCMA
 cmake --build b -j"$(nproc)" >/dev/null
 DESTDIR=/tmp/bpi cmake --install b >/dev/null
 mkdir -p /root/bp/lib; cp -r /tmp/bpi/run/bp/* /root/bp/
-$T-strip /root/bp/bin/*; cp COPYING /root/bp/COPYING; echo "BloodsPilot clients, github.com/xpilot-org/bloodspilot-clients @ $(git rev-parse HEAD)" > /root/bp/SOURCE
+$T-strip /root/bp/bin/*; cp COPYING /root/bp/COPYING; echo "BloodsPilot clients, github.com/ksoderbl/bloodspilot-clients @ $(git rev-parse HEAD)" > /root/bp/SOURCE
 libs "$(ls /root/bp/bin/* | head -1)" /root/bp
 mkdir -p /out
 for c in ng bp; do find /root/$c -type f | sed "s|/root/$c/||" | sort > /out/$c.files; done
