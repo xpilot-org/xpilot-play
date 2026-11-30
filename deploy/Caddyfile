@@ -2,7 +2,6 @@
 # Optional ACME account email: add a global block  { email you@example.org }
 
 {$PLAY_HOST} {
-	encode zstd gzip
 	header {
 		Cross-Origin-Opener-Policy same-origin
 		Cross-Origin-Embedder-Policy require-corp
@@ -19,6 +18,7 @@
 
 	# phase 2: Linux-in-wasm client; files from ./stage-site.sh
 	handle {
+		encode zstd gzip   # not on /stream/: it would buffer the noVNC WebSocket
 		root * /srv/play
 		@immutable path /unkernel/* /xpilot-root.erofs
 		header @immutable Cache-Control "public, max-age=86400"

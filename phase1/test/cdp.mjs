@@ -16,14 +16,15 @@ await new Promise(r => ws.onopen = r);
 let id = 0; const pending = new Map(); const wsFrames = [];
 ws.onmessage = ev => { const m = JSON.parse(ev.data);
   if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
-  if (m.method === 'Network.webSocketFrameReceived') wsFrames.push({ t: m.params.timestamp, n: m.params.response.payloadData.length }); };
+  if (m.method === 'Network.webSocketFrameReceived') wsFrames.push({ t: m.params.timestamp, n: m.params.response.payloadData.length });
+  if (process.env.DEBUG_WS && /^Network.webSocket(Created|HandshakeResponseReceived|FrameError|Closed)|^Runtime.consoleAPICalled|^Runtime.exceptionThrown|^Log.entryAdded/.test(m.method)) console.log('  dbg', m.method, JSON.stringify(m.params).slice(0, 300)); };
 const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 const shot = async name => { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(`${OUT}/${name}.png`, Buffer.from(r.result.data, 'base64')); console.log('shot', name); };
 const evalJs = async expr => (await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })).result.result?.value;
 const key = async (type, k, code, vk, text) => send('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, text });
 const tap = async (k, code, vk, holdMs = 80, text) => { await key('keyDown', k, code, vk, text); await sleep(holdMs); await key('keyUp', k, code, vk); };
 
-await send('Page.enable'); await send('Network.enable'); await send('Runtime.enable');
+await send('Page.enable'); await send('Network.enable'); await send('Runtime.enable'); await send('Log.enable');
 await send('Page.navigate', { url: URL_ });
 for (let i = 0; i < 60; i++) { if ((await evalJs("document.getElementById('status')?.textContent")) === 'connected') break; await sleep(250); }
 console.log('status:', await evalJs("document.getElementById('status').textContent"));
