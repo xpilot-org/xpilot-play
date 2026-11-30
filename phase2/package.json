@@ -1,0 +1,17 @@
+{
+  "name": "xpilot-play-phase2",
+  "private": true,
+  "type": "module",
+  "description": "Classic XPilot in the browser on unkernel (Linux in wasm) + Wisp UDP gateway",
+  "license": "GPL-2.0-only",
+  "engines": { "node": ">=24" },
+  "dependencies": {
+    "unkernel": "0.3.0-261129-61519ce",
+    "@mercuryworkshop/wisp-js": "0.5.4"
+  },
+  "scripts": {
+    "gateway": "node gateway/server.mjs",
+    "image": "node image/collect.mjs && image/build-image.sh",
+    "test:browser": "node test/browser.mjs"
+  }
+}

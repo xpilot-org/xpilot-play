@@ -1,0 +1,54 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>XPilot (classic 4.5.5) in your browser</title>
+<style>html,body{margin:0;height:100%;background:#000;color:#9cf;font:13px monospace}
+#c{display:block;margin:0 auto;max-width:100vw;max-height:100vh;aspect-ratio:4/3;image-rendering:pixelated;outline:none;cursor:crosshair}
+#log{position:fixed;bottom:0;left:0;right:0;max-height:30%;overflow:auto;background:#000c;white-space:pre-wrap;padding:4px;transition:opacity .6s}
+#log.hide{opacity:0;pointer-events:none}</style></head>
+<body><canvas id="c" width="1024" height="768" tabindex="0"></canvas><div id="log"></div>
+<script type="module">
+// Classic XPilot client, unmodified, in Linux-in-wasm (unkernel, pinned in package.json).
+// Guest: unkernel's base system + /xpilot-root.erofs (Xorg fbdev/evdev + xpilot), see image/.
+import { createKernel, wispBackend, openHttpDisk, domCodeToLinux, checkSupport } from "/unkernel/web.mjs";
+const q = new URLSearchParams(location.search);
+const SERVER = (q.get("server") || "").replace(/[^A-Za-z0-9.:-]/g, "");    // empty => welcome screen (meta list)
+const NAME = (q.get("name") || "pilot").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 14) || "pilot";
+const WISP = q.get("wisp") || document.querySelector("meta[name=wisp]")?.content || `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/wisp/`;
+const logEl = document.getElementById("log"); const t0 = performance.now();
+const log = (...a) => { const s = `[${((performance.now() - t0) / 1000).toFixed(1)}s] ` + a.join(" "); logEl.textContent += s + "\n"; console.log(s); logEl.scrollTop = 1e9; };
+addEventListener("unhandledrejection", e => { log("error:", e.reason?.message || e.reason); e.preventDefault(); });
+addEventListener("error", e => log("error:", e.message));
+window.__ready = false;
+const sup = await checkSupport();
+if (!sup.ok) { log("This browser can't run it:", sup.problems.join("; "), "— try Chrome/Edge 137+, Firefox 153+ or Safari 27+."); throw new Error("unsupported"); }
+log("booting Linux (unkernel)…");
+const vm = await createKernel({
+  disks: [await openHttpDisk("/xpilot-root.erofs")],          // read lazily with Range requests, mounted read-only
+  net: wispBackend(WISP),                                       // TCP (meta list) + UDP (game) via our gateway
+  display: { width: 1024, height: 768 }, memoryMiB: 256,
+});
+window.vm = vm; log("booted");
+const script = await (await fetch("/start.sh")).text();
+const r = await vm.exec("sh", ["-s", NAME, SERVER], { input: script });   // start.sh detaches; exec returns
+log(r.stdout.trim(), r.stderr.trim());
+// screen: blit the guest framebuffer
+const c = document.getElementById("c"), g = c.getContext("2d"); let frames = 0;
+(function draw() { const f = vm.frame(); if (f) { g.putImageData(new ImageData(f.data, f.width, f.height), 0, 0); frames++; } requestAnimationFrame(draw); })();
+setInterval(() => { window.__fps = frames; frames = 0; }, 1000);
+// keyboard -> guest evdev; drop browser autorepeat; keep game keys away from the browser
+const held = new Set();
+for (const type of ["keydown", "keyup"]) addEventListener(type, e => {
+  const k = domCodeToLinux(e.code); if (!k) return; e.preventDefault();
+  const down = type === "keydown"; if (down && held.has(k)) return;
+  down ? held.add(k) : held.delete(k); vm.evdev.key(k, down);
+}, { capture: true });
+addEventListener("blur", () => { vm.evdev.releaseAll(); held.clear(); });
+// pointer -> guest absolute tablet, for the welcome screen and in-game menus
+const pos = e => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]; };
+c.addEventListener("mousemove", e => vm.evdev.moveTo(...pos(e)));
+c.addEventListener("mousedown", e => { c.focus(); vm.evdev.moveTo(...pos(e)); vm.evdev.tabletButton(272 + e.button, true); e.preventDefault(); });
+c.addEventListener("mouseup", e => vm.evdev.tabletButton(272 + e.button, false));
+c.addEventListener("contextmenu", e => e.preventDefault());
+window.sh = async (cmd) => (await vm.exec("sh", ["-c", cmd])).stdout;
+window.__ready = true; log("ready — click the game; A/S turn, Shift thrust, Enter fire, Space shield, F refuel");
+setTimeout(() => logEl.classList.add("hide"), 15000);
+</script></body></html>
