@@ -1,5 +1,5 @@
 # xpilot-play production stack for the droplet (NOT deployed yet; see deploy/README.md).
-#   play.xpilot.org  -> Caddy: phase-2 static site (unkernel + guest image) at /, phase-1 broker at /stream/
+#   play.xpilot.org  -> Caddy: phase-2 static site (unkernel + guest image) at /; /stream/ (retired phase 1) redirects to /
 #   wisp.xpilot.org  -> Caddy -> phase-2 Wisp gateway (meta-listed hosts only)
 # The meta server and the classic game server keep running as they are; nothing here binds 4400-4402 or 15345.
 # Seat image: docker compose -f compose.build.yaml build  (BuildKit/compose >= 2.17; or build elsewhere and docker load)
@@ -39,6 +39,7 @@ services:
     cpus: 0.5
 
   broker:                                       # phase 1: one streamed X11 client container per player
+    profiles: [stream]                          # retired 2026-11-30: not started by `up`; Caddy redirects /stream/ to /
     image: node:24-alpine
     restart: unless-stopped
     command: ["node", "/app/broker.mjs"]

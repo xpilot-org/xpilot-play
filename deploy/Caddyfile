@@ -10,11 +10,9 @@
 		-Server
 	}
 
-	# phase 1: streamed client (noVNC) via the session broker
-	redir /stream /stream/
-	handle_path /stream/* {
-		reverse_proxy broker:8080
-	}
+	# phase 1 (streamed noVNC client) is retired: old links go to the in-browser client
+	@stream path /stream /stream/*
+	redir @stream / 302
 
 	# live server list for the start screen (the gateway's cached meta list, refreshed every REFRESH_SECS)
 	handle /servers.json {
@@ -23,7 +21,7 @@
 
 	# phase 2: Linux-in-wasm client; files from ./stage-site.sh
 	handle {
-		encode zstd gzip   # not on /stream/: it would buffer the noVNC WebSocket
+		encode zstd gzip
 		root * /srv/play
 		@immutable path /unkernel/* /xpilot-root.erofs
 		header @immutable Cache-Control "public, max-age=86400"

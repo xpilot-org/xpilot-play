@@ -115,7 +115,7 @@ client running now; the port is the long-term polish option.
 ## Deploying
 See `deploy/README.md`: Caddy (TLS for `play.xpilot.org` + `wisp.xpilot.org`), the phase-2 gateway, and the phase-1
 broker capped at 2 seats on the current 1 vCPU / 1 GB droplet next to the meta and game servers.
-**Live:** https://play.xpilot.org (in the browser) and https://play.xpilot.org/stream/ (streamed fallback).
+**Live:** https://play.xpilot.org (in the browser). The streamed phase-1 fallback was retired on 2026-11-30 (code kept in `phase1/`, see deploy/README.md).
 
 ## Licence
 GPL-2.0-only, like XPilot ([LICENSE](LICENSE)); third-party notices in [THIRD-PARTY.md](THIRD-PARTY.md).

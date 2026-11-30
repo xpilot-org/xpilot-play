@@ -1,6 +1,6 @@
 # Deploying xpilot-play (droplet)
 
-**Status: live since 2026-11-30** at https://play.xpilot.org (phase 2), https://play.xpilot.org/stream/
+**Status: live since 2026-11-30** at https://play.xpilot.org (phase 2). The streamed phase-1 version (`/stream/`) was retired the same day: Caddy redirects it to `/`, and the `broker` service is behind the compose profile `stream` (re-enable: restore the Caddy `handle_path /stream/*` block and `docker compose --profile stream up -d broker`; the image `xpilot-play-seat:4.5.5` is kept). Previously also https://play.xpilot.org/stream/
 (phase 1, 2 seats) and wss://wisp.xpilot.org/wisp/ (gateway), on the xpilot.org droplet in
 `/opt/xpilot/play` (compose project `xpilot-play`; `.env` sets `GATEWAY_TAG`, `DNS_OVERRIDE` and
 `EXTRA_HOSTS` so meta.xpilot.org resolves to the droplet's own address).

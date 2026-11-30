@@ -8,12 +8,17 @@
 <style>[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:#000;color:#9cf;font:13px monospace}
 /* play area. --bx/--by: room the frame takes around the canvas; the canvas is never transformed or filtered (stays crisp) */
-#stage{--bx:0px;--by:0px;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#stage{--bx:0px;--by:0px;height:100%;display:flex;align-items:center;justify-content:center;gap:18px;overflow:hidden}
 #c{display:block;width:min(calc(100vw - var(--bx)),calc((100vh - var(--by)) * 4 / 3));aspect-ratio:4/3;image-rendering:pixelated;outline:none;cursor:crosshair}
 #screen,#bezel{position:relative}
 /* retro mode: a beige 1990s workstation monitor (pure CSS around the canvas; overlays never take pointer events) */
 body.crt{background:radial-gradient(ellipse at 50% 40%,#2a2c33 0,#0b0c10 70%)}
-body.crt #stage{--bx:clamp(44px,9vw,120px);--by:clamp(70px,14vh,160px)}
+body.crt #stage{--bx:calc(clamp(44px,9vw,120px) + 150px);--by:clamp(70px,14vh,160px)}
+#legend{margin:0;display:grid;grid-template-columns:auto auto;gap:5px 10px;align-items:center;font:12px Helvetica,Arial,sans-serif;color:#9aa3b5;flex:none}
+#legend dt{justify-self:end;min-width:16px;text-align:center;padding:2px 6px;border:1px solid #556;border-bottom-width:2px;border-radius:3px;background:#1a1c22;color:#e8e8e8;font-weight:bold}
+#legend dd{margin:0;white-space:nowrap}
+@media (max-aspect-ratio:4/3){#stage{flex-direction:column;gap:10px}body.crt #stage{--bx:clamp(44px,9vw,120px);--by:calc(clamp(70px,14vh,160px) + 90px)}
+  #legend{grid-template-columns:repeat(4,auto auto);gap:5px 8px}}
 body.crt #bezel{padding:clamp(12px,2.6vw,34px) clamp(12px,2.6vw,34px) clamp(26px,5vh,58px);border-radius:clamp(10px,1.6vw,22px);
   background:linear-gradient(160deg,#e4dfd2 0,#cfc8b6 45%,#b3ab97 100%);box-shadow:0 20px 50px #000c,inset 0 2px 0 #fff8,inset 0 -3px 6px #0004}
 body.crt #screen{padding:clamp(6px,1.2vw,16px);border-radius:clamp(12px,2vw,26px)/clamp(14px,2.4vw,30px);background:#050607;
@@ -21,8 +26,6 @@ body.crt #screen{padding:clamp(6px,1.2vw,16px);border-radius:clamp(12px,2vw,26px
 body.crt #c{border-radius:clamp(6px,1vw,14px)/clamp(8px,1.3vw,18px);box-shadow:0 0 24px #4a7dff2e}
 body.crt #screen::after{content:"";position:absolute;inset:clamp(6px,1.2vw,16px);border-radius:inherit;pointer-events:none;
   background:radial-gradient(ellipse at 50% 45%,#0000 60%,#0006 100%),linear-gradient(170deg,#ffffff10 0,#0000 30%)}
-body.crt.scan #screen::before{content:"";position:absolute;inset:clamp(6px,1.2vw,16px);pointer-events:none;z-index:1;border-radius:clamp(6px,1vw,14px);
-  background:repeating-linear-gradient(#0000 0 2px,#0000002e 2px 3px)}
 #badge{display:none}
 body.crt #badge{display:flex;position:absolute;left:clamp(14px,3vw,40px);right:clamp(14px,3vw,40px);bottom:clamp(6px,1.4vh,18px);justify-content:space-between;align-items:center;
   font:bold clamp(9px,1.1vw,13px) Helvetica,Arial,sans-serif;letter-spacing:.2em;color:#6b6556;text-shadow:0 1px 0 #fff8;pointer-events:none}
@@ -39,6 +42,7 @@ input,select{font:inherit;padding:6px 8px;background:#111;color:#fff;border:1px 
 button{font:inherit;font-weight:bold;padding:7px 14px;background:#f83820;color:#fff;border:1px solid #fff;cursor:pointer;margin:0}
 button.alt{background:#111;border-color:#888}
 button:disabled{background:#555;cursor:wait}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#req{color:#bbb;font-size:13px;margin:0 0 12px}
 #status{margin:10px 0 0;color:#9cf;min-height:1.3em}#warn{color:#fa0}#warn:empty{display:none}
 /* server list: a table on wide screens, stacked rows on phones */
 #list{width:100%;border-collapse:collapse;font-size:14px}#list th{text-align:left;color:#999;font-weight:normal;padding:3px 6px;border-bottom:1px solid #333}
@@ -49,36 +53,34 @@ button:disabled{background:#555;cursor:wait}button:focus-visible,input:focus-vis
 #listnote{color:#999;font-size:13px;margin:6px 0}
 @media (max-width:560px){#list thead{display:none}#list tr{display:grid;grid-template-columns:1fr auto;padding:6px 0;border-bottom:1px solid #222}
   #list td{border:0;padding:1px 4px}#list td.n,#list td.v{display:inline;text-align:left;font-size:12px;color:#aaa}#list td.j{grid-row:1/span 3;grid-column:2;align-self:center}#list .pl{display:inline}#list tr.own{background:#0d1a30}#list tr.own td{background:none}}
-details{margin-top:14px}summary{cursor:pointer;color:#ddd;font-weight:bold}
-#keys{border-collapse:collapse;margin:6px 0}#keys td{padding:1px 10px 1px 0}#keys td:first-child{color:#fff;font-weight:bold;white-space:nowrap}
 small{color:#999}
 #tools{position:fixed;top:6px;right:6px;display:flex;gap:4px;z-index:4}#tools button{padding:3px 9px;opacity:.55;font-size:13px}#tools button:hover{opacity:1}</style></head>
 <body class="crt">
 <div id="stage"><div id="bezel"><div id="screen"><canvas id="c" width="1024" height="768" tabindex="0" aria-label="XPilot game screen"></canvas></div>
-<div id="badge"><span>XPILOT&nbsp;4.5.5</span><span id="led" title="power"></span></div></div></div>
+<div id="badge"><span>XPILOT&nbsp;4.5.5</span><span id="led" title="power"></span></div></div>
+<dl id="legend" aria-label="Controls"><dt>A</dt><dd>turn left</dd><dt>S</dt><dd>turn right</dd><dt>Shift</dt><dd>thrust</dd><dt>Enter</dt><dd>fire</dd>
+<dt>Space</dt><dd>shield</dd><dt>F</dt><dd>refuel</dd><dt>M</dt><dd>message</dd><dt>Quit</dt><dd>leave server</dd></dl></div>
 <div id="log" role="log"></div>
-<div id="tools" hidden><button id="mode" title="Display: plain / monitor / monitor with scanlines" tabindex="-1">▣</button><button id="help" title="Servers, controls and settings" tabindex="-1">?</button></div>
+<div id="tools" hidden><button id="help" title="Servers" tabindex="-1">?</button></div>
 <div id="start" role="dialog" aria-labelledby="t"><div id="card">
 <h1 id="t">XPilot 4.5.5 in your browser</h1>
 <p class="sub">The original client, unmodified, running in a tiny Linux inside this page.</p>
+<p id="req">Needs a desktop or laptop with a keyboard and a recent Chrome, Edge, Firefox or Safari. The first load downloads about 13 MB and takes a little while. Not for phones or tablets.</p>
 <p id="warn"></p>
 <form id="f"><label for="name">Pilot name</label>
-<input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="pilot">
-<label for="disp">Display</label><select id="disp"><option value="plain">Plain</option><option value="crt">Retro monitor</option><option value="scan">Retro + scanlines</option></select></form>
+<input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="your pilot name">
+</form>
 <div id="status" aria-live="polite">Loading…</div>
 <h2>Servers <small id="age"></small></h2>
 <p id="listnote">Loading the server list…</p>
 <table id="list" hidden><thead><tr><th>Map</th><th>Players</th><th>Version</th><th></th></tr></thead><tbody></tbody></table>
 <p><button id="go" class="alt" disabled>Open the in-game server browser</button></p>
-<details id="ctl" open><summary>Controls</summary>
-<table id="keys"><tr><td>A / S</td><td>turn left / right</td></tr><tr><td>Shift</td><td>thrust</td></tr><tr><td>Enter</td><td>fire</td></tr>
-<tr><td>Space</td><td>shield</td></tr><tr><td>F</td><td>refuel (near a fuel station)</td></tr><tr><td>M</td><td>send a message</td></tr><tr><td>Quit</td><td>button, top left: leave the server</td></tr></table></details>
-<p><small>Needs a keyboard. Doesn't load? Try the <a href="/stream/">streamed version</a>. &middot; <a href="https://www.xpilot.org/">xpilot.org</a> &middot; <a href="https://github.com/xpilot-org/xpilot-play">source</a></small></p>
+<p><small><a href="https://www.xpilot.org/">www.xpilot.org</a></small></p>
 </div></div>
 <script type="module">
 // Classic XPilot client, unmodified, in Linux-in-wasm (unkernel, pinned in package.json).
 // Guest: unkernel's base system + /xpilot-root.erofs (Xorg fbdev/evdev + xpilot), see image/.
-// Query: ?name=<nick> (implies autostart), ?server=<host[:port]> (join directly), ?autostart=1, ?wisp=<url>, ?log=1, ?display=plain|crt|scan.
+// Query: ?name=<nick> (implies autostart), ?server=<host[:port]> (join directly), ?autostart=1, ?wisp=<url>, ?log=1.
 import { createKernel, wispBackend, openHttpDisk, domCodeToLinux, checkSupport } from "/unkernel/web.mjs";
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const cleanServer = s => (s || "").replace(/[^A-Za-z0-9.:-]/g, "").slice(0, 80);
@@ -90,20 +92,25 @@ if (q.has("log")) logEl.classList.add("show");
 const log = (...a) => { const s = `[${((performance.now() - t0) / 1000).toFixed(1)}s] ` + a.join(" "); logEl.textContent += s + "\n"; console.log(s); logEl.scrollTop = 1e9; };
 const say = (s, isErr) => { status.textContent = s; status.style.color = isErr ? "#f66" : ""; log(s); };
 const fail = s => { say(s, true); logEl.classList.add("show"); };
-addEventListener("unhandledrejection", e => { fail("Error: " + (e.reason?.message || e.reason) + " — reload to retry, or use the streamed version."); e.preventDefault(); });
+addEventListener("unhandledrejection", e => { fail("Error: " + (e.reason?.message || e.reason) + " — reload the page to retry."); e.preventDefault(); });
 addEventListener("error", e => log("error:", e.message));
 window.__ready = false;
-// display mode (remembered): plain | crt | scan
-const MODES = ["plain", "crt", "scan"];
-const setMode = m => { if (!MODES.includes(m)) m = "crt"; document.body.classList.toggle("crt", m !== "plain"); document.body.classList.toggle("scan", m === "scan");
-  $("disp").value = m; try { localStorage.setItem("xpilot.display", m); } catch {} };
-setMode(q.get("display") || localStorage.getItem("xpilot.display") || "crt");
-$("disp").addEventListener("change", e => setMode(e.target.value));
-$("mode").addEventListener("click", () => { setMode(MODES[(MODES.indexOf($("disp").value) + 1) % 3]); c.focus(); });
-$("name").value = clean(q.get("name")) || clean(localStorage.getItem("xpilot.name")) || "";
-const nick = () => { const n = clean($("name").value) || "pilot"; try { localStorage.setItem("xpilot.name", n); } catch {} return n; };
+const ADJ = ["Nova", "Ion", "Vector", "Quantum", "Rogue", "Silent", "Neon", "Solar", "Zero", "Hyper", "Turbo", "Cosmic", "Iron", "Swift", "Rapid", "Delta",
+  "Orbit", "Pulse", "Plasma", "Static", "Lunar", "Comet", "Stealth", "Photon", "Crimson", "Cobalt", "Echo", "Laser", "Warp", "Astro"];
+const NOUN = ["Falcon", "Viper", "Raven", "Comet", "Hawk", "Ace", "Rider", "Ghost", "Fox", "Wolf", "Pilot", "Jet", "Spark", "Drift", "Blade", "Nomad",
+  "Racer", "Lynx", "Orca", "Wasp", "Kite", "Rocket", "Pirate", "Shadow", "Striker", "Hornet", "Cobra", "Gecko", "Flash", "Thrust"];
+const pick = a => a[crypto.getRandomValues(new Uint32Array(1))[0] % a.length];
+function randomName() {
+  for (;;) { const a = pick(ADJ), b = pick(NOUN); if (a === b) continue; let n = a + b;
+    if (n.length <= 12 && crypto.getRandomValues(new Uint8Array(1))[0] < 96) n += 2 + crypto.getRandomValues(new Uint8Array(1))[0] % 98;
+    if (n.length <= 14) return n; }
+}
+let saved = ""; try { saved = clean(localStorage.getItem("xpilot.name")); } catch {}
+if (!saved) { saved = randomName(); try { localStorage.setItem("xpilot.name", saved); } catch {} }
+$("name").value = clean(q.get("name")) || saved;
+const nick = () => { const n = clean($("name").value) || saved; try { localStorage.setItem("xpilot.name", n); } catch {} return n; };
 if (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches)
-  warn.textContent = "XPilot is played with a keyboard. On a phone or tablet without one you can look around, but not fly.";
+  warn.textContent = "This looks like a phone or tablet. XPilot needs a physical keyboard; without one you can look around, but not fly.";
 
 // ---- live server list (play.xpilot.org/servers.json: the meta list the relay already uses as its allowlist) ----
 const OWN = /(^|\.)xpilot\.org$|^157\.230\.15\.236$/;           // our hosted server(s)
@@ -146,14 +153,14 @@ loadServers();
 const sup = await checkSupport();
 if (!sup.ok) {
   warn.innerHTML = "This browser can't run the in-page client (" + esc(sup.problems.join("; ")) +
-    "). Use Chrome or Edge 137+, Firefox 153+ or Safari 27+, or the <a href='/stream/'>streamed version</a>, which works in any browser.";
+    "). Use a recent desktop Chrome or Edge (137+), Firefox (153+) or Safari (27+).";
   status.textContent = ""; for (const b of document.querySelectorAll("#list button,#go")) b.disabled = true;
   $("list").addEventListener("click", e => e.stopImmediatePropagation(), true); throw new Error("unsupported");
 }
 // The relay carries the game traffic; say so early if it is down instead of failing later.
 const ws = new WebSocket(WISP); const relayT = setTimeout(() => ws.close(), 8000);
 ws.onopen = () => { clearTimeout(relayT); ws.close(); };
-ws.onerror = () => { warn.textContent ||= "The game relay is not reachable right now, so joining will fail. Try again later or use the streamed version."; };
+ws.onerror = () => { warn.textContent ||= "The game relay is not reachable right now, so joining will fail. Try again in a few minutes."; };
 // Download + boot while the player picks a name and a server.
 const prog = setInterval(() => { const mb = performance.getEntriesByType("resource").reduce((n, r) => n + (r.transferSize || 0), 0) / 1048576;
   if (!booted && !pending) say(`Downloading and starting Linux… ${mb.toFixed(1)} MB`); }, 400);
@@ -176,12 +183,12 @@ async function launch(server = "") {
   (function draw() { const f = vm.frame(); if (f) { g.putImageData(new ImageData(f.data, f.width, f.height), 0, 0); frames++;
       if (!drawn && f.data.some((v, i) => i % 4 !== 3 && v > 16)) { drawn = true; $("start").classList.add("gone"); $("tools").hidden = false; c.focus(); } }
     requestAnimationFrame(draw); })();
-  setTimeout(() => { if (!drawn) fail("XPilot did not appear on screen. Reload to retry, or use the streamed version."); }, 45000);
+  setTimeout(() => { if (!drawn) fail("XPilot did not appear on screen. Reload the page to retry."); }, 45000);
   window.__ready = true; log("ready");
 }
 $("go").addEventListener("click", () => launch(""));
 const hideCard = () => { $("start").classList.add("gone"); c.focus(); };
-$("help").addEventListener("click", () => { $("start").classList.remove("gone"); $("ctl").open = true;
+$("help").addEventListener("click", () => { $("start").classList.remove("gone");
   say("Join switches server (the client restarts). Click outside this box or press Esc to go back."); $("go").hidden = true; loadServers(); });
 $("start").addEventListener("mousedown", e => { if (drawn && e.target.id === "start") hideCard(); });
 setInterval(() => { window.__fps = frames; frames = 0; }, 1000);
