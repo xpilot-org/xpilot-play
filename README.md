@@ -24,6 +24,44 @@
 - **Linux/WASM fallback (unkernel).** For anything XPilot Web doesn't cover, the *Join* menu offers the original clients (Classic 4.5.5, NG, BloodsPilot) built from source and run inside a Linux kernel compiled to WebAssembly ([unkernel](https://github.com/pithings/unkernel)), with game UDP carried over the Wisp relay. Needs a JSPI browser (Chrome/Edge 137+, Firefox 153+, Safari 27+).
 - **Shared preferences.** Pilot name and prefs are shared with XPilot Web through a `.xpilot.org` cookie.
 
+### Examples
+
+XPilot Web (`/join`) takes these query parameters. `port` is the game server's UDP contact port (default 15345), except for Infinity, where it is the WebSocket port (default 15347). `edge` is `host:port`, not a URL (default `host:4433`). There is no `?ws=` parameter.
+
+**1. Public server running [xpilot-edge](https://github.com/xpilot-org/xpilot-edge)** — game1's TNG server ("The Globe"). The host is on the meta list, so XPilot Web uses the WebTransport URL and certificate hash advertised by `meta2` (typically `https://game1.xpilot.org:4433`) rather than probing `/info`:
+
+```
+https://play.xpilot.org/join?host=game1.xpilot.org&port=15346
+```
+
+**2. Self-hosted or LAN xpilot-edge** with a self-signed certificate. `&direct=1` keeps the public UDP relay out of the path. `&hash=` is the SHA-256 of the edge certificate (64 hex digits, optional colons, or base64 — the value is also in the edge's `/info` JSON as `certHashSha256`). With a hash, `/info` is not fetched (needed when the cert is not publicly trusted):
+
+```
+https://play.xpilot.org/join?host=192.168.1.10&port=15345&direct=1&edge=192.168.1.10:4433&hash=<sha256-hex>
+```
+
+If the edge certificate *is* publicly trusted, you can omit `&hash=`; the client then auto-probes `https://192.168.1.10:4433/info`. If the edge is on the same host at port 4433, `&edge=` can be omitted too.
+
+**3. [XPilot Infinity](https://github.com/kekyo/xpilot-infinity)'s built-in WebSocket** (`wss://host:15347/xpilot`). Use `proto=infinity` and `scheme=wss` (or `ws`); `port` is the WebSocket port, and `direct=1` is implied:
+
+```
+https://play.xpilot.org/join?host=example.com&port=15347&direct=1&proto=infinity&scheme=wss
+```
+
+or paste the endpoint as `host`:
+
+```
+https://play.xpilot.org/join?host=wss://example.com:15347/xpilot
+```
+
+The lobby's Direct connect box accepts the same `host:port` or `wss://…/xpilot` paste and builds these URLs for you.
+
+**4. Unpatched legacy server** that is on the public meta list and has no `+wt`/`+ws` transport. XPilot Web falls back automatically to the Wisp UDP-Relay at `wisp.xpilot.org` (allowlisted to meta-listed hosts only — unlisted servers cannot use the relay):
+
+```
+https://play.xpilot.org/join?host=<meta-listed-host>&port=15345
+```
+
 ## Architecture in one picture
 
 ```
