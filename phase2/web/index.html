@@ -5,7 +5,7 @@
 <script>if(/[?&](server|autostart)=/.test(location.search))document.documentElement.classList.add("autostart","joining");</script>
 <meta name="description" content="The classic XPilot 4.5.5, XPilot NG and BloodsPilot clients, built from source for a small Linux that runs in your browser. Join a live server with one click.">
 <meta property="og:title" content="Play XPilot in your browser"><meta property="og:description" content="The XPilot clients, built from source, running in a small Linux in the page. One-click join to the live servers."><meta property="og:url" content="https://play.xpilot.org/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Cpath d='M8 1 14 15 8 11 2 15Z' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3.5' fill='%23000'/%3E%3Cpath d='M8 1.6 13.6 14.4 8 10.9 2.4 14.4Z' fill='none' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>[hidden]{display:none!important}
 :root{--nav:44px;--below:52px;--sp:clamp(6px,1.2vw,16px);--rad:clamp(6px,1vw,14px)/clamp(8px,1.3vw,18px)}
 html,body{margin:0;height:100%;background:#000;color:#9cf;font:13px monospace}
@@ -137,8 +137,8 @@ html:not(.joining):not(.autostart) body:not(.ingame) #card{min-height:0}
 <form id="f"><span class="field"><label for="name">Pilot</label><input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="your pilot name"></span></form>
 <div class="tabs" id="tabs" role="tablist">
 <button type="button" class="on" data-f="all" role="tab" aria-selected="true">All</button>
-<button type="button" data-f="classic" role="tab" aria-selected="false">Classic 4.5.5</button>
-<button type="button" data-f="ng" role="tab" aria-selected="false">NG / TNG</button>
+<button type="button" data-f="classic" role="tab" aria-selected="false">Classic</button>
+<button type="button" data-f="ng" role="tab" aria-selected="false">NG/TNG</button>
 <button type="button" data-f="io" role="tab" aria-selected="false">xpilot.io</button>
 </div>
 <p id="listnote">Loading the server list…</p>
