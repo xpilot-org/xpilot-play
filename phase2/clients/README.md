@@ -4,7 +4,7 @@ The page can run three X11 clients, built from their original sources (build-onl
 
 | Client | Source | Disk |
 |---|---|---|
-| classic 4.5.5 | xpilot-org/xpilot | `xpilot-root.erofs` (base image) |
+| classic 4.5.5 | xpilot-org/xpilot-classic | `xpilot-root.erofs` (base image) |
 | XPilot NG 4.7.3 | [ksoderbl/xpilot-ng](https://github.com/ksoderbl/xpilot-ng) | `xpilot-ng.erofs` (~2.0 MB) |
 | BloodsPilot | [ksoderbl/bloodspilot-clients](https://github.com/ksoderbl/bloodspilot-clients) | `bloodspilot.erofs` (~1.4 MB) |
 
