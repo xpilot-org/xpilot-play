@@ -17,11 +17,15 @@
 	# native web client (xpilot-org/xpilot-webapp): static files + WS→UDP gateway
 	@nativebare path /native
 	redir @nativebare /native/ 308
+	# XPilot Web does not need SharedArrayBuffer (unlike the unkernel client at /).
+	# Dropping COEP here lets it fetch the HTTPS meta API and open WebTransport to xpilot-edge.
 	handle /native-ws {
+		header -Cross-Origin-Embedder-Policy
 		reverse_proxy native-gw:8095
 	}
 	handle_path /native/* {
 		encode zstd gzip
+		header -Cross-Origin-Embedder-Policy
 		reverse_proxy native-gw:8095
 	}
 
