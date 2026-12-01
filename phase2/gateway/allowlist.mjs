@@ -123,9 +123,14 @@ function loadGeo() {
 function saveGeo() {
   try { fs.writeFileSync(GEO_FILE, JSON.stringify(Object.fromEntries(loadGeo()))); } catch {}
 }
+// big countries also get their state / province code: "North Bergen, NJ, US" (small ones stay "Zurich, CH")
+const BIG = new Set(["US", "CA", "AU", "BR", "CN", "IN", "RU", "MX", "AR", "ID", "ZA", "KZ"]);
+const GEO_V = 2;   // bump when the formatting changes so cached lookups are redone
 function formatCity(r) {
   const city = String(r.city || "").trim();
   const cc = String(r.countryCode || "").trim().toUpperCase();
+  const region = String(r.region || "").trim().toUpperCase();
+  if (city && cc && BIG.has(cc) && /^[A-Z0-9]{1,3}$/.test(region) && region !== city.toUpperCase()) return `${city}, ${region}, ${cc}`;
   if (city && cc) return `${city}, ${cc}`;
   if (city) return city;
   if (r.country) return String(r.country).trim();
@@ -139,12 +144,12 @@ export async function lookupCities(list) {
   const ips = [...new Set(list.flatMap(v => [v.join, v.ip].filter(ip => ip && isPublic(ip))))];
   const need = ips.filter(ip => {
     const hit = cache.get(ip);
-    return !hit || now - hit.at > GEO_TTL;
+    return !hit || now - hit.at > GEO_TTL || hit.v !== GEO_V;
   });
   for (let i = 0; i < need.length; i += 100) {
     const batch = need.slice(i, i + 100);
     try {
-      const r = await fetch("http://ip-api.com/batch?fields=status,query,city,countryCode,country", {
+      const r = await fetch("http://ip-api.com/batch?fields=status,query,city,region,countryCode,country", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(batch),
@@ -153,12 +158,12 @@ export async function lookupCities(list) {
       if (!r.ok) throw new Error("geo " + r.status);
       const rows = await r.json();
       for (const row of rows || []) {
-        if (row && row.query) cache.set(row.query, { at: now, city: row.status === "success" ? formatCity(row) : "" });
+        if (row && row.query) cache.set(row.query, { at: now, v: GEO_V, city: row.status === "success" ? formatCity(row) : "" });
       }
     } catch {
       // Retry in six hours rather than every 20s refresh.
       for (const ip of batch) {
-        if (!cache.has(ip)) cache.set(ip, { at: now - GEO_TTL + 6 * 3600 * 1000, city: "" });
+        if (!cache.has(ip) || cache.get(ip).v !== GEO_V) cache.set(ip, { at: now - GEO_TTL + 6 * 3600 * 1000, v: GEO_V, city: (cache.get(ip) && cache.get(ip).city) || "" });
       }
     }
   }

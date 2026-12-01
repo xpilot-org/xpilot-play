@@ -92,7 +92,7 @@ body.ingame #bar{display:none!important}
 .grp:first-child{margin-top:6px}
 .grp>.gh{display:flex;align-items:baseline;gap:10px;padding:5px 10px;margin:0;background:#0c151c;border:1px solid #1a2833;border-left:3px solid #67d4ff;border-radius:4px;text-decoration:none;cursor:pointer;font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:#8fdcff}
 .grp>.gh:hover{color:#d8f5ff;background:#101820;box-shadow:none}.grp>.gh:focus-visible{outline:2px solid #8fdcff;outline-offset:2px}
-.grp>.gh b{color:#8fdcff;font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.08em}.grp>.gh span{color:#8e99ad;font-size:12px;text-transform:none;letter-spacing:0;font-weight:500}.grp>.gh .cnt{margin-left:auto;color:#8fdcff;font-weight:600;font-variant-numeric:tabular-nums}
+.grp>.gh b{color:#8fdcff;font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.08em}.grp>.gh span{color:#8e99ad;font-size:12px;text-transform:none;letter-spacing:0;font-weight:500}.grp>.gh .cnt{margin-left:auto;margin-right:-3px;width:97.2px;flex:none;text-align:center;color:#8fdcff;font-weight:600;font-variant-numeric:tabular-nums}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 5.2em 5em 13.5em 7.2em;align-items:start;gap:0 10px;padding:7px 8px;margin:0;border-radius:0;border-bottom:1px solid #141a26;height:auto;min-height:0;box-sizing:border-box;cursor:default}
 .row:nth-of-type(even){background:transparent}.row:hover{background:#0c1119}
 .row .n{text-align:left;white-space:nowrap;color:#cbd5e1;font-size:14px}.row .pl{color:#cbd5e1}.row .ver{color:#cbd5e1;font-size:13px}
@@ -106,7 +106,7 @@ body.ingame #bar{display:none!important}
 .jb{display:flex;width:100%;position:relative;justify-content:flex-end}.jb .main{flex:1;min-width:0;width:78px;max-width:78px}.jb .tog{width:1.7em;padding:0;margin-left:4px;flex:none;background:transparent;color:#8fdcff;border-color:rgba(103,212,255,.55)}
 .jb .tog:hover{background:rgba(103,212,255,.14);color:#e6f8ff;border-color:#bdf0ff;box-shadow:none}
 .menu{position:absolute;right:0;top:calc(100% + .25em);z-index:5;min-width:13em;display:flex;flex-direction:column;padding:.25em;background:#0b0d12;border:1px solid #2a3242;border-radius:8px;box-shadow:0 .4em 1.2em #000d}
-.menu .mi{all:unset;padding:.4em .8em;color:#eef2f8;cursor:pointer;white-space:nowrap;border-radius:5px}.menu .mi small{color:#8e99ad;margin-left:.4em}
+.menu .mi{all:unset;padding:.4em .8em;color:#eef2f8;cursor:pointer;white-space:nowrap;border-radius:5px;display:flex;align-items:center;gap:.55em}.menu .mi .ico{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.3;opacity:.85}.jb a.main{text-decoration:none}.menu .mi small{color:#8e99ad;margin-left:.4em}
 .menu .mi:hover,.menu .mi:focus-visible{background:#67d4ff;color:#04121a}.menu .mi:hover small,.menu .mi:focus-visible small{color:#04121a}
 .grp.ext .btn{white-space:nowrap;text-decoration:none}.grp.ext .jb{width:7.2em}
 .row.off{color:#8e99ad;opacity:.7}.row.off .map{color:#a3afc2}
@@ -115,7 +115,7 @@ body.ingame #bar{display:none!important}
 .grp.ext .row{grid-template-columns:minmax(0,1fr) auto;height:auto;min-height:0;align-items:center}.grp.ext .a{color:#a3afc2;font-size:13.5px;line-height:1.45;text-wrap:pretty}.grp.ext .row:hover{background:#0c1119}
 #listnote{color:#a3afc2;margin:8px 0 0;max-width:none;font-size:13px}
 #listnote.err{color:#ffb4b4}
-@container (max-width:560px){#card{padding:10px 10px 16px}.row{grid-template-columns:minmax(0,1fr) 4.4em 9.5em 7.4em;padding:7px 2px}.row .ver{display:none}.row .why{grid-column:2/span 2}.grp.ext .jb{width:7.4em}}
+@container (max-width:560px){#card{padding:10px 10px 16px}.row{grid-template-columns:minmax(0,1fr) 4.4em 9.5em 7.4em;padding:7px 2px}.row .ver{display:none}.row .why{grid-column:2/span 2}.grp.ext .jb{width:7.4em}.grp>.gh .cnt{width:99.9px;margin-right:-9px}}
 
 /* Lobby list: size the CRT to the server list, center it, keep viewport margins.
    body.ingame / html.joining / html.autostart keep the 4:3 game-canvas layout. */
@@ -201,7 +201,11 @@ if (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)"
 // ---- live server list (play.xpilot.org/servers.json: the meta list, probed by the relay) ----
 const OWN = /(^|\.)xpilot\.org$|^157\.230\.15\.236$/;           // servers run by xpilot.org (the Tournament server on our droplet)
 const BETA = /\b(beta|test|testing|dev)\b/i, NG = /ng$/i;       // NG: XPilot NG / TNG servers (polygon maps)
-const CLIENTS = { classic: "classic 4.5.5", ng: "XPilot NG", bp: "BloodsPilot" }, SHORT = { classic: "classic 4.5.5", ng: "NG client", bp: "BloodsPilot" };
+const CLIENTS = { classic: "Classic 4.5.5", ng: "XPilot NG", bp: "BloodsPilot" }, SHORT = { classic: "Classic 4.5.5", ng: "NG client", bp: "BloodsPilot" };
+const WEB = "XPilot Web 0.5";
+// minimal platform icons for the client menu: a globe for the browser client, a desktop (X11 in the Linux VM) for the others
+const ICON_WEB = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><ellipse cx="8" cy="8" rx="2.6" ry="6.2"/><path d="M1.8 8h12.4M2.9 4.8h10.2M2.9 11.2h10.2"/></svg>';
+const ICON_DESK = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.6" y="2.4" width="12.8" height="8.6" rx="1.2"/><path d="M5.5 13.8h5M8 11v2.8"/></svg>';
 let joining = "", booted = false, pending = null, timer = 0, known = [], session = null, running = false, leaving = false, drawn = false, busy = false, runId = 0, script = "";
 const OVR = q.get("client") in CLIENTS ? q.get("client") : null;   // ?client= override for direct links; the list joins with each family's client
 const family = v => NG.test(v || "") ? "ng" : "classic";        // BloodsPilot is a client only (no servers of its own): it lives in Join ▾, not here
@@ -215,7 +219,7 @@ const COMPAT = [
   [/^4\.7.*ng$/i, ["ng", "classic", "bp"]],
   [/^5\..*tng$/i, ["ng", "classic", "bp"]],
 ];
-const NATIVE = /^(4\.[0-7]|5\.)/;   // classic 4.0–4.5, NG 4.7.x and TNG 5.x servers also get "Native web" (/native/, xpilot-org/xpilot-web) in the Join ▾ menu
+const NATIVE = /^(4\.[0-7]|5\.)/;   // classic 4.0–4.5, NG 4.7.x and TNG 5.x servers: XPilot Web (/native/, xpilot-org/xpilot-web) is the default Join
 const clientsFor = v => COMPAT.find(([re]) => re.test(v || ""))?.[1] || [family(v)];
 const autoFor = version => clientsFor(version)[0];
 const clientFor = version => autoFor(version);
@@ -226,14 +230,16 @@ function row(s) {   // fixed two-line row: name / host · version · players (so
   const ok = s.compatible !== false, cls = clientsFor(s.version), cl = cls[0], busy = joining === key;
   const who = s.players.join(", "), eff = s.rtt != null && relayRtt != null ? s.rtt + relayRtt : null;
   const ping = eff != null ? `${eff} ms` : "–", pingTip = eff != null ? `Estimated round trip for you: ~${relayRtt} ms browser↔relay + ${s.rtt} ms relay↔server (your game traffic goes through our relay)` : "Measuring your round trip to the relay…";
-  const menu = cls.length > 1 && !busy ? `<button class="btn tog" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Other clients for ${esc(s.map)}" title="Join with another client">▾</button>
-    <div class="menu" role="menu" hidden>${cls.map(c => `<button class="mi" role="menuitem" data-join="${esc(key)}" data-client="${c}">${CLIENTS[c]}${c === cl ? " <small>default</small>" : ""}</button>`).join("")}${NATIVE.test(s.version || "") ? `<a class="mi" role="menuitem" data-native="${esc(key)}" href="/native/?server=${encodeURIComponent(key)}" title="Native 60 fps browser client (no Linux VM, loads instantly)">Native web <small>60 fps beta</small></a>` : ""}</div>` : "";
+  const web = NATIVE.test(s.version || ""), webHref = `/native/?server=${encodeURIComponent(key)}`;
+  const webItem = web ? `<a class="mi" role="menuitem" data-native="${esc(key)}" href="${webHref}" title="Plays in this tab at 60 fps (no Linux VM, loads instantly)">${ICON_WEB}${WEB} <small>default</small></a>` : "";
+  const menu = (cls.length > 1 || web) && !busy ? `<button class="btn tog" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Other clients for ${esc(s.map)}" title="Join with another client">▾</button>
+    <div class="menu" role="menu" hidden>${webItem}${cls.map(c => `<button class="mi" role="menuitem" data-join="${esc(key)}" data-client="${c}">${ICON_DESK}${CLIENTS[c]}${!web && c === cl ? " <small>default</small>" : ""}</button>`).join("")}</div>` : "";
   const city = s.city ? `<div class="city">${esc(s.city)}</div>` : "";
   return `<div class="row${ok ? "" : " off"}" data-key="${esc(key)}"${ok ? "" : ` title="${esc(s.reason || "not compatible")}"`}>
     <div class="a"><div class="l1"><span class="map">${esc(s.map)}</span>${beta ? '<span class="tag">beta</span>' : ""}</div>
     <div class="host" title="${esc(`${s.host}:${s.port}${who ? " · " + who : ""}`)}">${esc(s.host)}:${s.port}${who ? ` · <span class="who">${esc(who)}</span>` : ""}</div></div>
     ${ok ? `<span class="n ver">${esc(s.version)}</span><span class="n pl" title="Players / bases">${s.users}/${s.bases}${s.queue ? ` +${s.queue}` : ""}</span><span class="n pg" title="${esc(pingTip)}">${ping}${city}</span>
-    <span class="jb${busy ? " busy" : ""}"><button class="btn main${busy ? " busy" : ""}" type="button" data-join="${esc(key)}" data-client="${cl}" aria-label="Join ${esc(s.map)} (${esc(s.host)}) with the ${CLIENTS[cl]} client">${busy ? "Joining…" : "Join"}</button>${menu}</span>`
+    <span class="jb${busy ? " busy" : ""}">${web && !busy ? `<a class="btn main" data-native="${esc(key)}" href="${webHref}" aria-label="Join ${esc(s.map)} (${esc(s.host)}) with ${WEB}">Join</a>` : `<button class="btn main${busy ? " busy" : ""}" type="button" data-join="${esc(key)}" data-client="${cl}" aria-label="Join ${esc(s.map)} (${esc(s.host)}) with the ${CLIENTS[cl]} client">${busy ? "Joining…" : "Join"}</button>`}${menu}</span>`
     : `<span class="why">${esc(s.reason || "not compatible")}</span>`}</div>`;
 }
 const order = new Map();   // stable row order: a server keeps its place across refreshes; new ones go to the end of their group
