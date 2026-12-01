@@ -339,6 +339,13 @@ $("list").addEventListener("click", e => {
 document.addEventListener("click", e => { if (!e.target.closest(".jb")) closeMenus(); });
 document.addEventListener("keydown", e => { if (e.key !== "Escape") return; const m = document.querySelector("#list .menu:not([hidden])");
   if (m) { closeMenus(); m.previousElementSibling.focus(); e.stopPropagation(); } }, true);
+// Esc on the server list (no game to return to, no menu open) goes back to www.xpilot.org; in the Pilot field it first just leaves the field
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape" || e.defaultPrevented || e.repeat || (session && drawn) || start.classList.contains("gone")) return;
+  const a = document.activeElement;
+  if (a && a.matches("input, select, textarea")) { a.blur(); e.preventDefault(); return; }
+  location.href = "https://www.xpilot.org/";
+});
 function join(target, client = "classic") {
   target = cleanServer(target); if (!(client in CLIENTS)) client = "classic";
   joining = target; render();
