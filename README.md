@@ -1,10 +1,10 @@
 # xpilot-play
 
+> Part of [XPilot Web](https://github.com/xpilot-org/xpilot-web), bringing XPilot to the web era. See that repo for the architecture, protocols, and roadmap.
+
 **Live: [play.xpilot.org](https://play.xpilot.org)** — the XPilot web lobby: pick a server from the live list, or type any `host[:port]`, and play in your browser tab.
 
-`xpilot-play` is the web portal behind play.xpilot.org: the live lobby, one-click Join, Direct Connect, and the future home of pilot accounts, the ship editor, and the map editor. It ties together the native browser client and a fallback that runs the original Linux clients inside the browser.
-
-> **How is this possible?** See [www.xpilot.org/modern/](https://www.xpilot.org/modern/) for the old vs. new architecture, what was wrong, and how it is fixed.
+`xpilot-play` is the web portal behind play.xpilot.org: the live lobby, one-click Join, Direct Connect, and the planned home of pilot accounts, the ship editor, and the map editor. It ties together the native browser client and a fallback that runs the original Linux clients inside the browser. The old and new architecture are explained at [www.xpilot.org/modern/](https://www.xpilot.org/modern/).
 
 | Repo | Role |
 |---|---|
@@ -78,7 +78,7 @@ https://play.xpilot.org/join?host=<meta-listed-host>&port=15345
 The *Join* menu can still run the original X11 clients (Classic 4.5.5, XPilot NG, BloodsPilot), built from source with the patches in `src/patch-modern.sh`, inside a Linux kernel compiled to WebAssembly ([unkernel](https://github.com/pithings/unkernel), pinned in `phase2/package.json`). Needs a JSPI browser (Chrome/Edge 137+, Firefox 153+, Safari 27+).
 
 - **Guest.** unkernel's busybox base system boots from `unkernel.wasm`; `start.sh` mounts `xpilot-root.erofs` (read lazily with HTTP Range) and chroots Xorg (`fbdev` on `/dev/fb0`, `evdev` keyboard `event0`, tablet `event2`) plus the client. The page blits `vm.frame()` to a canvas. The tablet is mapped to the canvas for menus and the welcome screen.
-- **Download.** `unkernel.wasm` 12.9 MiB (4.9 MiB gzip, precompressed), `xpilot-root.erofs` 7.7 MiB (already zstd), JS 0.5 MiB gzip → **13.1 MiB** over the wire, ready in about 1.6 s after the files arrive. The client uses about half a core in the player's browser; the server side is one Wisp gateway (~1.5–3 KiB/s per player).
+- **Download.** About 13 MiB over the wire (`unkernel.wasm` precompressed, `xpilot-root.erofs` zstd), ready a couple of seconds after the files arrive. The client uses about half a core in the player's browser; the server side is one Wisp gateway (a few KiB/s per player).
 - **Net.** `wispBackend` carries the guest's TCP (meta list, 4401) and UDP (game) as Wisp v2 streams to the gateway, which opens the real sockets. The gateway allows TCP only to the meta server(s) on 4400–4402 and UDP (ports ≥ 1024) only to hosts the meta server currently lists (refreshed every minute, entries kept for two refreshes) — host-based, not port-based, because servers hand each client an ephemeral UDP port after contact. The check runs when a stream is created. Plus an Origin check, 4 connections per IP, 16 streams per connection.
 - **Input.** Defaults: A/S turn, Shift thrust, Enter fire, Space shield, Tab mine, `\` missile, F (and Ctrl) refuel, M talk, Esc swap settings. Browser-owned keys (Ctrl+W/T/N, Ctrl+Tab, F11, Esc) need the Keyboard Lock API (Chromium) in "Fullscreen + key lock". The page drops browser key repeat (XPilot tracks press/release itself; the guest evdev device has no EV_REP) and releases all held keys on blur.
 - **Latency.** Box-local key→pixel is about 6–38 ms; in real play add the WAN RTT for game packets only (the screen is local). XPilot itself ticks at 12–14 fps, which dominates.
@@ -98,7 +98,7 @@ The welcome screen's **Internet** button in Classic 4.5.5 never resolved `meta.x
   - `test/` — headless Chrome e2e, allowlist and lobby tests
 - `deploy/` — production compose for the droplet (Caddy TLS for play/wisp.xpilot.org, Wisp gateway), `Caddyfile`, `stage-site.sh`, `.env.example`, `compose.local.yaml`; see `deploy/README.md`
 - `phase1/` — retired streamed-X11 approach; see [Appendix: Retired approaches](#appendix-retired-approaches)
-- `ci/check.yml` — GitHub Actions workflow, to be moved to `.github/workflows/`
+- `ci/check.yml` — optional build-and-test workflow (inactive; copy into `.github/workflows/` to enable)
 - `THIRD-PARTY.md` — licences of what is built on or shipped (unkernel, wisp-js, Debian packages, …)
 
 ## Run it locally
@@ -118,23 +118,11 @@ If UDP between Docker containers on a user-defined bridge is dropped, try `sysct
 
 See `deploy/README.md`: Caddy (TLS for `play.xpilot.org` and `wisp.xpilot.org`), the Wisp gateway, and (via [xpilot-js](https://github.com/xpilot-org/xpilot-js)) XPilot JS at `/join`. The droplet stack and DNS are managed separately (private infrastructure).
 
-**Live:** https://play.xpilot.org
-
 ## Licence
 
 GPL-2.0-only, like XPilot ([LICENSE](LICENSE)); third-party notices in [THIRD-PARTY.md](THIRD-PARTY.md).
 
-## Appendix: Retired approaches
+## Retired approaches
 
-### Streamed X11 sessions (`phase1/`)
-
-The first browser path ran the original X11 client in a per-player container: Xvfb → `xpilot` → x11vnc → websockify/noVNC, with game UDP originating on the server side. It worked (including a session broker with a seat cap), but cost about 25–36 % of a vCPU and 55–80 MiB RAM per flying player, plus a WAN RTT for the video stream (box-local key→pixel 19–40 ms). Production use stopped once XPilot JS and the unkernel fallback were live. The code and a `stream` compose profile are kept in `phase1/`; see `deploy/README.md` if you want to bring it up again.
-
-```sh
-cd phase1 && docker compose build && docker compose --profile build build web-image && docker compose up -d
-open http://localhost:8080/    # name → own session; or /new?name=Bjorn
-```
-
-### An Emscripten/WASM port of the C client (not pursued)
-
-A faithful Emscripten port of the 34k-line Xlib client was considered (replace Xlib with SDL2/canvas, and UDP with WebSocket/WebTransport). It would have been a smaller download (~1–2 MB) but a fork to maintain. unkernel runs the existing clients without that port, and XPilot JS (a TypeScript re-implementation of the protocol) covers the small, fast native-browser goal.
+- **Streamed X11 sessions** (`phase1/`): the original client in a per-player container (Xvfb → x11vnc → noVNC). It worked but cost a quarter to a third of a vCPU per player plus a video round trip, so it was retired once XPilot JS and the unkernel fallback were live. The code and a `stream` compose profile are kept; see `deploy/README.md`.
+- **Emscripten port of the C client** (not pursued): a smaller download, but a fork of the Xlib client to maintain. unkernel runs the existing clients unchanged, and XPilot JS covers the fast native-browser path.
