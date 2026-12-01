@@ -106,8 +106,8 @@ body.ingame #bar{display:none!important}
 .row .host{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jb{display:flex;width:100%;position:relative;justify-content:flex-end}.jb .main{flex:1;min-width:0;width:78px;max-width:78px}.jb .tog{width:1.7em;padding:0;margin-left:4px;flex:none;background:transparent;color:#8fdcff;border-color:rgba(103,212,255,.55)}
 .jb .tog:hover{background:rgba(103,212,255,.14);color:#e6f8ff;border-color:#bdf0ff;box-shadow:none}
-.menu{position:absolute;right:0;top:calc(100% + .25em);z-index:5;min-width:16.5em;width:max-content;display:flex;flex-direction:column;padding:.25em;background:#0b0d12;border:1px solid #2a3242;border-radius:8px;box-shadow:0 .4em 1.2em #000d}
-.menu .mi{all:unset;padding:.4em .8em;color:#eef2f8;cursor:pointer;white-space:nowrap;border-radius:5px;display:flex;align-items:center;gap:.55em}.menu .mi .ico{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.3;opacity:.85}.jb a.main{text-decoration:none}.menu .mi small{color:#8e99ad;margin-left:.4em}
+.menu{position:absolute;right:0;top:calc(100% + .25em);z-index:5;min-width:20em;width:max-content;display:flex;flex-direction:column;padding:.25em;background:#0b0d12;border:1px solid #2a3242;border-radius:8px;box-shadow:0 .4em 1.2em #000d}
+.menu .mi{all:unset;box-sizing:border-box;width:100%;padding:.4em .8em;color:#eef2f8;cursor:pointer;white-space:nowrap;border-radius:5px;display:flex;align-items:center;gap:.55em}.menu .mi .ico{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.3;opacity:.85}.jb a.main{text-decoration:none}.menu .mi small{color:#8e99ad;margin-left:auto;padding-left:1.1em;flex:none}
 .menu .mi:hover,.menu .mi:focus-visible{background:#67d4ff;color:#04121a}.menu .mi:hover small,.menu .mi:focus-visible small{color:#04121a}
 .grp.ext .btn{white-space:nowrap;text-decoration:none}.grp.ext .jb{width:7.2em}
 .row.off{color:#8e99ad;opacity:.7}.row.off .map{color:#a3afc2}
@@ -149,8 +149,7 @@ html:not(.joining):not(.autostart) body:not(.ingame) #card{min-height:0}
 </div></div>
 <div id="bar"><div id="status" aria-live="polite" hidden></div><p id="warn" hidden></p></div></div>
 <div id="badge"><span id="badgetxt">XPILOT</span><span id="led" title="power"></span></div></div>
-<div id="below"><p>Classic 4.5.5, NG and BloodsPilot, built from source and running in a tiny Linux in your browser · <span title="Tested in desktop Chrome">desktop + keyboard</span> · <span title="About 14 MB with the classic client; the NG client adds about 2 MB, BloodsPilot about 1.4 MB">~14 MB</span></p>
-<p><span class="lbl">credits</span><a href="https://github.com/xpilot-org/xpilot" title="XPilot by Bjørn Stabell, Ken Ronny Schouten, Bert Gijsbers and Dick Balaska">XPilot</a> · <a href="https://github.com/ksoderbl/xpilot-ng" title="XPilot NG by Uoti Urpala, Juha Lindström, Kristian Söderblom and Erik Andersson">XPilot NG</a> · <a href="https://github.com/ksoderbl/bloodspilot-clients" title="BloodsPilot by Peter Majorin, Kristian Söderblom and Piotr Kamisiński">BloodsPilot</a> · <a href="https://github.com/xpilot-org/xpilot-meta#credits" title="Server reachability probing follows Piotr Kamisiński's meta server">meta probing</a> · <a href="https://github.com/pithings/unkernel" title="unkernel, Linux in WebAssembly, by Pooya Parsa">unkernel</a> · <a href="https://github.com/MercuryWorkshop/wisp-js" title="wisp-js by Mercury Workshop carries the game traffic">wisp-js</a> · <a href="https://www.debian.org/" title="Xorg and libraries from Debian">Debian</a></p></div></div>
+<div id="below"><p>XPilot in your browser — a native client, the original Linux clients, and live servers worldwide. <a href="https://www.xpilot.org/modern/">How is this possible?</a></p></div></div>
 <aside id="side">
 <!-- default key bindings from each client's source (classic 4.5.5 default.c, BloodsPilot default.c: identical; XPilot NG event.c)
      plus our xpilotrc (keyRefuel: f only, so Ctrl never triggers browser shortcuts). .ng / .std = differs per client -->
@@ -192,8 +191,8 @@ function randomName() {
     if (n.length <= 12 && crypto.getRandomValues(new Uint8Array(1))[0] < 96) n += 2 + crypto.getRandomValues(new Uint8Array(1))[0] % 98;
     if (n.length <= 14) return n; }
 }
-// pilot name: an override in the shared `xpilot` JSON cookie (Domain=.xpilot.org; XPilot Web at /native/ reads and writes
-// it too, with its other settings) mirrored in localStorage; a fresh visitor gets a callsign, saved at once
+// pilot name: an override in the shared `xpilot` JSON cookie (Domain=.xpilot.org; XPilot Web at /join reads and writes
+// it too, with its other settings) mirrored in localStorage `xpilot.prefs`; a fresh visitor gets a callsign, saved at once
 const readPrefs = () => { const m = document.cookie.match(/(?:^|;\s*)xpilot=([^;]*)/);
   try { const v = m ? JSON.parse(decodeURIComponent(m[1])) : null; if (v && typeof v === "object") return v; } catch {}
   try { const v = JSON.parse(localStorage.getItem("xpilot.prefs") || "null"); if (v && typeof v === "object") return v; } catch {} return {}; };
@@ -228,7 +227,7 @@ function alignCounts() {
 const OWN = /(^|\.)xpilot\.org$|^157\.230\.15\.236$/;           // servers run by xpilot.org (the Tournament server on our droplet)
 const BETA = /\b(beta|test|testing|dev)\b/i, NG = /ng$/i;       // NG: XPilot NG / TNG servers (polygon maps)
 const CLIENTS = { classic: "Classic 4.5.5", ng: "XPilot NG 4.7.3", bp: "BloodsPilot 1.4.0" }, SHORT = { classic: "Classic 4.5.5", ng: "NG 4.7.3", bp: "BloodsPilot 1.4.0" };
-const WEB = "XPilot Web 0.5.1";   // native Canvas client (not Linux/WASM); bump patch on each play.xpilot.org/native/ release
+const WEB = "XPilot Web 0.5.2";   // native Canvas client (not Linux/WASM); bump patch on each play.xpilot.org/join release
 // minimal platform icons for the client menu: a globe for the browser client, a desktop (X11 in the Linux VM) for the others
 const ICON_WEB = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><ellipse cx="8" cy="8" rx="2.6" ry="6.2"/><path d="M1.8 8h12.4M2.9 4.8h10.2M2.9 11.2h10.2"/></svg>';
 const ICON_DESK = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.6" y="2.4" width="12.8" height="8.6" rx="1.2"/><path d="M5.5 13.8h5M8 11v2.8"/></svg>';
@@ -245,21 +244,27 @@ const COMPAT = [
   [/^4\.7.*ng$/i, ["ng", "classic", "bp"]],
   [/^5\..*tng$/i, ["ng", "classic", "bp"]],
 ];
-const NATIVE = /^(4\.[0-7]|5\.)/;   // classic 4.0–4.5, NG 4.7.x and TNG 5.x servers: XPilot Web (/native/, xpilot-org/xpilot-web) is the default Join
+const NATIVE = /^(4\.[0-7]|5\.)/;   // classic 4.0–4.5, NG 4.7.x and TNG 5.x servers: XPilot Web (/join, xpilot-org/xpilot-web) is the default Join
 const clientsFor = v => COMPAT.find(([re]) => re.test(v || ""))?.[1] || [family(v)];
 const autoFor = version => clientsFor(version)[0];
 const clientFor = version => autoFor(version);
 const keyOf = s => `${s.join || s.host}:${s.port}`;
+// Shareable invite URL: host and port only. Pilot name and ship prefs live in the shared
+// `xpilot` cookie + localStorage `xpilot.prefs` (same origin for / and /join).
+function joinWebHref(key) {
+  const i = String(key).lastIndexOf(":"), host = i >= 0 ? key.slice(0, i) : key, port = i >= 0 ? key.slice(i + 1) : "";
+  return `/join?host=${encodeURIComponent(host)}` + (port ? `&port=${encodeURIComponent(port)}` : "");
+}
 const find = target => known.find(s => keyOf(s) === target || `${s.host}:${s.port}` === target);
 function row(s) {   // fixed two-line row: name / host · version · players (so refreshes never change its height)
   const beta = BETA.test(`${s.map} ${s.host} ${s.version}`), key = keyOf(s);
   const ok = s.compatible !== false, cls = clientsFor(s.version), cl = cls[0], busy = joining === key;
   const who = s.players.join(", "), eff = s.rtt != null && relayRtt != null ? s.rtt + relayRtt : null;
   const ping = eff != null ? `${eff} ms` : "–", pingTip = eff != null ? `Estimated round trip for you: ~${relayRtt} ms browser↔relay + ${s.rtt} ms relay↔server (your game traffic goes through our relay)` : "Measuring your round trip to the relay…";
-  const web = NATIVE.test(s.version || ""), webHref = `/native/?server=${encodeURIComponent(key)}`;
-  const webItem = web ? `<a class="mi" role="menuitem" data-native="${esc(key)}" href="${webHref}" title="Plays in this tab at 60 fps (no Linux VM, loads instantly)">${ICON_WEB}${WEB} <small>default</small></a>` : "";
+  const web = NATIVE.test(s.version || ""), webHref = joinWebHref(key);
+  const webItem = web ? `<a class="mi" role="menuitem" data-native="${esc(key)}" href="${webHref}" title="Plays in this tab at 60 fps (no Linux VM, loads instantly)">${ICON_WEB}${WEB}<small>TS/HTML5 (default)</small></a>` : "";
   const menu = (cls.length > 1 || web) && !busy ? `<button class="btn tog" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Other clients for ${esc(s.map)}" title="Join with another client">▾</button>
-    <div class="menu" role="menu" hidden>${webItem}${cls.map(c => `<button class="mi" role="menuitem" data-join="${esc(key)}" data-client="${c}">${ICON_DESK}${CLIENTS[c]} <small>(Linux/WASM)</small>${!web && c === cl ? " <small>default</small>" : ""}</button>`).join("")}</div>` : "";
+    <div class="menu" role="menu" hidden>${webItem}${cls.map(c => `<button class="mi" role="menuitem" data-join="${esc(key)}" data-client="${c}">${ICON_DESK}${CLIENTS[c]}<small>Linux/WASM</small></button>`).join("")}</div>` : "";
   const city = s.city ? `<div class="city">${esc(s.city)}</div>` : "";
   return `<div class="row${ok ? "" : " off"}" data-key="${esc(key)}"${ok ? "" : ` title="${esc(s.reason || "not compatible")}"`}>
     <div class="a"><div class="l1"><span class="map">${esc(s.map)}</span>${beta ? '<span class="tag">beta</span>' : ""}</div>
@@ -366,7 +371,7 @@ const closeMenus = except => { for (const m of document.querySelectorAll("#list 
 $("list").addEventListener("click", e => {
   const t = e.target.closest(".tog");
   const nat = e.target.closest("a[data-native]");
-  if (nat) { const n = $("name").value.trim(); nat.href = `/native/?server=${encodeURIComponent(nat.dataset.native)}${n ? `&name=${encodeURIComponent(n)}` : ""}`; return; }
+  if (nat) { nick(); return; }   // href is already the shareable /join?host=&port=; persist the typed name first
   if (t) { const m = t.nextElementSibling; closeMenus(m); m.hidden = !m.hidden; t.setAttribute("aria-expanded", String(!m.hidden)); if (!m.hidden && e.detail === 0) m.querySelector(".mi").focus(); return; }
   const b = e.target.closest("button[data-join]"); if (b && !b.disabled) { closeMenus(); join(b.dataset.join, b.dataset.client); }
 });
