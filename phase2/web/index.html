@@ -106,14 +106,14 @@ body.ingame #bar{display:none!important}
 .menu{position:absolute;right:0;top:calc(100% + .25em);z-index:5;min-width:13em;display:flex;flex-direction:column;padding:.25em;background:#0b0d12;border:1px solid #2a3242;border-radius:8px;box-shadow:0 .4em 1.2em #000d}
 .menu .mi{all:unset;padding:.4em .8em;color:#eef2f8;cursor:pointer;white-space:nowrap;border-radius:5px}.menu .mi small{color:#8e99ad;margin-left:.4em}
 .menu .mi:hover,.menu .mi:focus-visible{background:#67d4ff;color:#04121a}.menu .mi:hover small,.menu .mi:focus-visible small{color:#04121a}
-.grp.ext .btn{width:7.2em;min-width:0;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none}
+.grp.ext .btn{white-space:nowrap;text-decoration:none}.grp.ext .jb{width:7.2em}
 .row.off{color:#8e99ad;opacity:.7}.row.off .map{color:#a3afc2}
 .tag{display:inline-block;font-size:.75em;line-height:1.3;padding:0 .35em;margin-left:.5em;border:1px solid #ffb21e;color:#ffb21e;vertical-align:.1em;font-weight:normal;cursor:help}
 .grp .empty{padding:.4em 0 .6em;color:#8e99ad;font-size:13px}
 .grp.ext .row{grid-template-columns:minmax(0,1fr) auto;height:auto;min-height:0;align-items:center}.grp.ext .a{color:#a3afc2;font-size:13.5px;line-height:1.45;text-wrap:pretty}.grp.ext .row:hover{background:#0c1119}
 #listnote{color:#a3afc2;margin:8px 0 0;max-width:none;font-size:13px}
 #listnote.err{color:#ffb4b4}
-@container (max-width:560px){#card{padding:10px 10px 16px}.row{grid-template-columns:minmax(0,1fr) 4.4em 9.5em 7.4em;padding:7px 2px}.row .ver{display:none}.row .why{grid-column:2/span 2}.grp.ext .btn{width:7.4em}}
+@container (max-width:560px){#card{padding:10px 10px 16px}.row{grid-template-columns:minmax(0,1fr) 4.4em 9.5em 7.4em;padding:7px 2px}.row .ver{display:none}.row .why{grid-column:2/span 2}.grp.ext .jb{width:7.4em}}
 
 /* Lobby list: size the CRT to the server list, center it, keep viewport margins.
    body.ingame / html.joining / html.autostart keep the 4:3 game-canvas layout. */
@@ -240,7 +240,7 @@ function render() {
   const L = $("list");
   if (!L.firstChild) L.innerHTML = FAMILIES.map(([f, name, vers]) => `<section class="grp" data-f="${f}" aria-label="${name} servers"><a class="gh" ${about(f, name)}><b>${name}</b><span>${vers}</span><span class="cnt"></span></a><div class="rows"></div></section>`).join("")
     + `<section class="grp ext" data-f="io" aria-label="xpilot.io"><a class="gh" ${about("io", "xpilot.io")}><b>xpilot.io</b><span>separate game</span></a>
-      <div class="row"><div class="a">A separate remake written from scratch in Rust. Smooth 60&nbsp;Hz play and works on phones, but no power-ups or items, and it runs its own servers, so it can’t join the ones above.</div><a class="btn" href="https://xpilot.io/" target="_blank" rel="noopener">Open ↗</a></div></section>`;
+      <div class="row"><div class="a">A separate remake written from scratch in Rust. Smooth 60&nbsp;Hz play and works on phones, but no power-ups or items, and it runs its own servers, so it can’t join the ones above.</div><span class="jb"><a class="btn main" href="https://xpilot.io/" target="_blank" rel="noopener">Open</a><a class="btn tog" href="https://xpilot.io/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true" title="Opens xpilot.io in a new tab">↗</a></span></div></section>`;
   for (const [f] of FAMILIES) {
     const sec = L.querySelector(`section[data-f="${f}"]`), box = sec.querySelector(".rows");
     const list = known.filter(s => family(s.version) === f);
