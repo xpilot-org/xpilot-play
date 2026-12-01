@@ -58,6 +58,8 @@ body:not(.ingame) #legend,body.ingame #below{visibility:hidden}
 #card{box-sizing:border-box;min-height:100%;padding:1.2cqh 2.2cqw 1.8cqh}
 #start h1{margin:0 0 .3em;font-size:1.05em;color:#f1f5f9;letter-spacing:.02em;font-weight:600;text-align:left}
 #f{margin:0 0 2px;display:flex;flex-wrap:wrap;gap:.6em 1.4em;align-items:center}
+/* header row: "Servers" top-left, Pilot [name] top-right; wraps under the title on narrow cards */
+.hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.4em 1.4em;margin:0 0 .5em}.hd h1{margin:0!important}.hd #f{margin:0 0 0 auto}
 .field{display:flex;align-items:center;gap:.6em}.field label{color:#8e99ad;font-size:13px;font-weight:500}
 #start input,#start select{box-sizing:border-box;height:2.15em;font:inherit;margin:0;border-radius:0}
 #start input{padding:0 .4em;background:transparent;color:#eef2f8;border:0;border-bottom:1px solid #2a3242;outline:none;transition:border-color .15s,box-shadow .15s}
@@ -133,8 +135,8 @@ html:not(.joining):not(.autostart) body:not(.ingame) #card{min-height:0}
 <button id="leave" hidden title="Disconnect and return to the server list">Leave</button></nav>
 <div id="stage"><div id="col"><div id="bezel"><div id="screen"><canvas id="c" width="1024" height="768" tabindex="0" aria-label="XPilot game screen"></canvas>
 <div id="start" role="region" aria-labelledby="t"><div id="card">
-<h1 id="t">Servers</h1>
-<form id="f"><span class="field"><label for="name">Pilot</label><input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="your pilot name"></span></form>
+<div class="hd"><h1 id="t">Servers</h1>
+<form id="f"><span class="field"><label for="name">Pilot</label><input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="your pilot name"></span></form></div>
 <div class="tabs" id="tabs" role="tablist">
 <button type="button" class="on" data-f="all" role="tab" aria-selected="true">All</button>
 <button type="button" data-f="classic" role="tab" aria-selected="false">Classic</button>
