@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Play XPilot in your browser</title>
-<script>if(/[?&](server|autostart)=/.test(location.search))document.documentElement.classList.add("autostart");</script>
+<script>if(/[?&](server|autostart)=/.test(location.search))document.documentElement.classList.add("autostart","joining");</script>
 <meta name="description" content="The classic XPilot 4.5.5, XPilot NG and BloodsPilot clients, built from source for a small Linux that runs in your browser. Join a live server with one click.">
 <meta property="og:title" content="Play XPilot in your browser"><meta property="og:description" content="The XPilot clients, built from source, running in a small Linux in the page. One-click join to the live servers."><meta property="og:url" content="https://play.xpilot.org/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Cpath d='M8 1 14 15 8 11 2 15Z' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E">
@@ -24,19 +24,19 @@ html,body{margin:0;height:100%;background:#000;color:#9cf;font:13px monospace}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
 /* the monitor. --bx/--by: room the frame and the side panel take around the screen; the canvas is never transformed (stays crisp) */
 body{background:radial-gradient(ellipse at 50% 40%,#2a2c33 0,#0b0c10 70%)}
-#stage{--bx:calc(clamp(44px,9vw,120px) + 250px);--by:clamp(70px,14vh,160px);box-sizing:border-box;height:100%;padding-top:var(--nav);display:flex;align-items:center;justify-content:center;gap:22px;overflow:hidden}
-#c{display:block;width:min(calc(100vw - var(--bx)),calc((100vh - var(--nav) - var(--below) - var(--by)) * 4 / 3));aspect-ratio:4/3;image-rendering:pixelated;outline:none;cursor:crosshair;border-radius:var(--rad);box-shadow:0 0 24px #4a7dff2e}
-#screen,#bezel{position:relative}
-#bezel{padding:clamp(12px,2.6vw,34px) clamp(12px,2.6vw,34px) clamp(26px,5vh,58px);border-radius:clamp(10px,1.6vw,22px);
+#stage{box-sizing:border-box;height:100%;padding-top:var(--nav);display:flex;align-items:center;justify-content:center;gap:22px;overflow:hidden;min-width:0}
+#c{display:block;width:auto;height:auto;max-width:100%;max-height:100%;aspect-ratio:4/3;object-fit:contain;object-position:center;image-rendering:pixelated;outline:none;cursor:crosshair;border-radius:var(--rad);box-shadow:0 0 24px #4a7dff2e}
+#screen,#bezel{position:relative;box-sizing:border-box}
+#bezel{flex:1 1 auto;min-width:0;min-height:0;max-width:100%;max-height:100%;display:flex;flex-direction:column;padding:clamp(12px,2.6vw,34px) clamp(12px,2.6vw,34px) clamp(26px,5vh,58px);border-radius:clamp(10px,1.6vw,22px);
   background:linear-gradient(160deg,#e4dfd2 0,#cfc8b6 45%,#b3ab97 100%);box-shadow:0 20px 50px #000c,inset 0 2px 0 #fff8,inset 0 -3px 6px #0004}
-#screen{padding:var(--sp);border-radius:clamp(12px,2vw,26px)/clamp(14px,2.4vw,30px);background:#050607;box-shadow:inset 0 0 0 2px #8f8878,inset 0 4px 10px #000,0 0 0 3px #a49c88}
+#screen{flex:1 1 auto;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;padding:var(--sp);border-radius:clamp(12px,2vw,26px)/clamp(14px,2.4vw,30px);background:#050607;box-shadow:inset 0 0 0 2px #8f8878,inset 0 4px 10px #000,0 0 0 3px #a49c88}
 #screen::after{content:"";position:absolute;inset:var(--sp);border-radius:var(--rad);pointer-events:none;z-index:2;
   background:radial-gradient(ellipse at 50% 45%,#0000 60%,#0006 100%),linear-gradient(170deg,#ffffff10 0,#0000 30%)}
 #badge{display:flex;position:absolute;left:clamp(14px,3vw,40px);right:clamp(14px,3vw,40px);bottom:clamp(6px,1.4vh,18px);justify-content:space-between;align-items:center;
   font:bold clamp(9px,1.1vw,13px) Helvetica,Arial,sans-serif;letter-spacing:.2em;color:#6b6556;text-shadow:0 1px 0 #fff8;pointer-events:none}
 #led{width:8px;height:8px;border-radius:50%;background:#3d3;box-shadow:0 0 6px #3f3}
 /* beside the monitor: description, requirements and links on the list; the key legend in a game */
-#col{display:flex;flex-direction:column;align-items:stretch;flex:none}
+#col{display:flex;flex-direction:column;align-items:stretch;flex:1 1 auto;min-width:0;min-height:0;max-width:100%;max-height:100%}
 #below{box-sizing:border-box;height:var(--below);width:0;min-width:100%;padding-top:10px;text-align:center;font:11.5px/1.55 "DejaVu Sans Mono",Menlo,Consolas,monospace;color:#5e8a66;text-wrap:balance}
 #below p{margin:0}#below a{color:#86b38e;text-decoration:none}#below a:hover,#below a:focus-visible{color:#cfc;text-shadow:0 0 .4em #6f66;text-decoration:underline}
 #below span[title]{cursor:help}#below .lbl{text-transform:uppercase;font-size:.85em;letter-spacing:.08em;color:#7aa882;margin-right:.5em}
@@ -46,7 +46,7 @@ body{background:radial-gradient(ellipse at 50% 40%,#2a2c33 0,#0b0c10 70%)}
 #legend dt{justify-self:end;min-width:14px;text-align:center;padding:0 5px;border:1px solid #3c4a40;border-bottom-width:2px;border-radius:3px;background:#121a14;color:#cfe8d2;font-weight:bold}
 #legend dd{margin:0;white-space:nowrap}
 body:not(.ingame) #legend,body.ingame #below{visibility:hidden}
-@media (max-aspect-ratio:4/3){:root{--below:96px}#below{height:auto;min-height:var(--below);padding:10px 4px 0}#stage{flex-direction:column;gap:12px;--bx:clamp(24px,9vw,120px);--by:calc(clamp(70px,14vh,160px) + 140px)}
+@media (max-aspect-ratio:4/3){:root{--below:96px}#below{height:auto;min-height:var(--below);padding:10px 4px 0}#stage{flex-direction:column;gap:12px}
   #side{width:auto;max-width:min(92vw,720px);height:8.6em;overflow:hidden}#legend{grid-template-columns:repeat(4,auto auto);gap:3px 8px}}
 @media (max-aspect-ratio:4/3) and (max-width:640px){#side{display:none}#legend{grid-template-columns:repeat(4,auto auto);gap:5px 8px}#info p{margin:0 0 6px}}
 #log{position:fixed;bottom:0;left:0;right:0;max-height:30%;overflow:auto;background:#000c;white-space:pre-wrap;padding:4px;display:none;z-index:7}
@@ -55,9 +55,9 @@ body:not(.ingame) #legend,body.ingame #below{visibility:hidden}
 #start{position:absolute;inset:var(--sp);border-radius:var(--rad);overflow:auto;scrollbar-gutter:stable both-edges;z-index:1;container-type:size;scrollbar-width:thin;scrollbar-color:#2a3242 #050607;
   background:#050607;color:#cbd5e1;font:13.5px/1.4 'Lucida Grande',Verdana,Helvetica,sans-serif}
 #start.gone{display:none}
-#card{box-sizing:border-box;min-height:100%;padding:2.2cqh 3cqw 2.8cqh}
-#start h1{margin:0 0 .55em;font-size:1.15em;color:#f1f5f9;letter-spacing:.02em;font-weight:600;text-align:left}
-#f{margin:0 0 4px;display:flex;flex-wrap:wrap;gap:.6em 1.4em;align-items:center}
+#card{box-sizing:border-box;min-height:100%;padding:1.2cqh 2.2cqw 1.8cqh}
+#start h1{margin:0 0 .3em;font-size:1.05em;color:#f1f5f9;letter-spacing:.02em;font-weight:600;text-align:left}
+#f{margin:0 0 2px;display:flex;flex-wrap:wrap;gap:.6em 1.4em;align-items:center}
 .field{display:flex;align-items:center;gap:.6em}.field label{color:#8e99ad;font-size:13px;font-weight:500}
 #start input,#start select{box-sizing:border-box;height:2.15em;font:inherit;margin:0;border-radius:0}
 #start input{padding:0 .4em;background:transparent;color:#eef2f8;border:0;border-bottom:1px solid #2a3242;outline:none;transition:border-color .15s,box-shadow .15s}
@@ -70,34 +70,37 @@ body:not(.ingame) #legend,body.ingame #below{visibility:hidden}
 .btn:active{transform:translateY(1px)}
 .btn.busy,.btn.busy:hover{background:#1a2830;color:#8fdcff;border-color:#3a5a6a;box-shadow:none;cursor:progress;animation:pulse 1s ease-in-out infinite alternate}
 @keyframes pulse{to{border-color:#67d4ff;box-shadow:0 0 .6em #67d4ff66}}
-.tabs{margin:10px 0 0;display:flex;gap:18px;border-bottom:1px solid #1a2030;flex-wrap:wrap}
-.tabs button{position:relative;padding:10px 0 11px;font:inherit;font-size:13px;font-weight:500;color:#9aa6bc;background:none;border:0;cursor:pointer;border-radius:0;height:auto;line-height:1.3}
+.tabs{margin:6px 0 0;display:flex;gap:14px;border-bottom:1px solid #1a2030;flex-wrap:wrap}
+.tabs button{position:relative;padding:6px 0 7px;font:inherit;font-size:13px;font-weight:500;color:#9aa6bc;background:none;border:0;cursor:pointer;border-radius:0;height:auto;line-height:1.3}
 .tabs button:hover{color:#eef2f8}
 .tabs button.on{color:#eef2f8}
 .tabs button.on:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:1px;background:#67d4ff}
 html.autostart #start{display:none!important}
 #bar{position:absolute;inset:var(--sp);display:none;align-items:center;justify-content:center;z-index:3;pointer-events:none;font:14px/1.45 'Lucida Grande',Verdana,Helvetica,sans-serif}
-html.autostart #bar,#start.gone ~ #bar{display:flex}
+html.joining #bar{display:flex}
 #bar p,#bar div{position:static;transform:none;width:auto;max-width:28em;box-sizing:border-box;margin:0;padding:.55em .9em;background:#0c1119ee;border:1px solid #2a3242;border-radius:8px;text-align:center;box-shadow:0 8px 24px #0008;pointer-events:auto}
 #status{color:#eef2f8}#status.err{color:#ffb4b4;border-color:#5a2a2a;background:#1a1010}
-html.autostart #status{display:block!important}
-html.autostart #status:empty::before{content:"Joining…"}
+html.joining #status{display:block!important}
+html.joining #status:empty::before{content:"Joining…"}
+body.ingame #bar{display:none!important}
 #warn{color:#ffd58a;border-color:#5a4a22;background:#16130a}
 #start #listnote.err{color:#ffb4b4}
 #list{max-width:none;margin:0;font-variant-numeric:tabular-nums}
-.grp{margin:14px 0 0;background:transparent;border-radius:0;padding:0}
-.grp:first-child{margin-top:10px}
-.grp>.gh{display:flex;align-items:baseline;gap:10px;padding:8px 12px;margin:0;background:#0c151c;border:1px solid #1a2833;border-left:3px solid #67d4ff;border-radius:4px;text-decoration:none;cursor:pointer;font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:#8fdcff}
+.grp{margin:8px 0 0;background:transparent;border-radius:0;padding:0}
+.grp:first-child{margin-top:6px}
+.grp>.gh{display:flex;align-items:baseline;gap:10px;padding:5px 10px;margin:0;background:#0c151c;border:1px solid #1a2833;border-left:3px solid #67d4ff;border-radius:4px;text-decoration:none;cursor:pointer;font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:#8fdcff}
 .grp>.gh:hover{color:#d8f5ff;background:#101820;box-shadow:none}.grp>.gh:focus-visible{outline:2px solid #8fdcff;outline-offset:2px}
 .grp>.gh b{color:#8fdcff;font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.08em}.grp>.gh span{color:#8e99ad;font-size:12px;text-transform:none;letter-spacing:0;font-weight:500}.grp>.gh .cnt{margin-left:auto;color:#8fdcff;font-weight:600;font-variant-numeric:tabular-nums}
-.row{display:grid;grid-template-columns:minmax(0,1.5fr) 6.2em 5.4em 5em 7.4em;align-items:center;gap:0 12px;padding:12px 4px;margin:0;border-radius:0;border-bottom:1px solid #141a26;height:auto;min-height:3.4em;box-sizing:border-box;cursor:default}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 5.2em 5em 13.5em 7.2em;align-items:start;gap:0 10px;padding:7px 8px;margin:0;border-radius:0;border-bottom:1px solid #141a26;height:auto;min-height:0;box-sizing:border-box;cursor:default}
 .row:nth-of-type(even){background:transparent}.row:hover{background:#0c1119}
-.row .n{text-align:left;white-space:nowrap;color:#cbd5e1;font-size:14px}.row .pl{color:#cbd5e1}.row .pg{color:#cbd5e1;font-variant-numeric:tabular-nums}.row .ver{color:#cbd5e1;font-size:13px}
-.row .map{display:block;color:#f1f5f9;font-weight:600;font-size:14px;transition:color .15s}.row:hover .map{color:#f1f5f9;text-shadow:none}.row .a{min-width:0}
-.row .host,.row .who{display:block;font-size:13px;color:#a3afc2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}.row .who{color:#8fdcff;display:inline}
-.row .city{display:block;margin-top:2px;font-size:12px;line-height:1.3;color:#8e99ad}
+.row .n{text-align:left;white-space:nowrap;color:#cbd5e1;font-size:14px}.row .pl{color:#cbd5e1}.row .ver{color:#cbd5e1;font-size:13px}
+.row .pg{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;white-space:normal;line-height:1.3;color:#cbd5e1;font-variant-numeric:tabular-nums}
+.row .map{display:block;color:#f1f5f9;font-weight:600;font-size:13.5px;transition:color .15s;white-space:normal;overflow:visible;text-overflow:unset;word-break:break-word}.row:hover .map{color:#f1f5f9;text-shadow:none}.row .a{min-width:0}
+.row .host,.row .who{display:block;font-size:13px;color:#a3afc2;margin-top:2px}.row .who{color:#8fdcff;display:inline}
+.row .city{display:block;margin-top:2px;font-size:12px;line-height:1.3;color:#8e99ad;font-variant-numeric:normal;white-space:nowrap}
 .row .note{font-size:.8em;color:#8e99ad}.row .why{grid-column:2/span 4;text-align:right;font-size:12px;color:#8e99ad}
-.row .l1,.row .host{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .l1{overflow:visible;text-overflow:unset;white-space:normal}
+.row .host{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jb{display:flex;width:100%;position:relative;justify-content:flex-end}.jb .main{flex:1;min-width:0;width:78px;max-width:78px}.jb .tog{width:1.7em;padding:0;margin-left:4px;flex:none;background:transparent;color:#8fdcff;border-color:rgba(103,212,255,.55)}
 .jb .tog:hover{background:rgba(103,212,255,.14);color:#e6f8ff;border-color:#bdf0ff;box-shadow:none}
 .menu{position:absolute;right:0;top:calc(100% + .25em);z-index:5;min-width:13em;display:flex;flex-direction:column;padding:.25em;background:#0b0d12;border:1px solid #2a3242;border-radius:8px;box-shadow:0 .4em 1.2em #000d}
@@ -107,10 +110,10 @@ html.autostart #status:empty::before{content:"Joining…"}
 .row.off{color:#8e99ad;opacity:.7}.row.off .map{color:#a3afc2}
 .tag{display:inline-block;font-size:.75em;line-height:1.3;padding:0 .35em;margin-left:.5em;border:1px solid #ffb21e;color:#ffb21e;vertical-align:.1em;font-weight:normal;cursor:help}
 .grp .empty{padding:.4em 0 .6em;color:#8e99ad;font-size:13px}
-.grp.ext .row{grid-template-columns:minmax(0,1fr) 7.4em;height:auto;min-height:3.15em}.grp.ext .a{color:#a3afc2;font-size:13.5px;line-height:1.45;text-wrap:pretty}.grp.ext .row:hover{background:#0c1119}
-#listnote{color:#a3afc2;margin:14px 0 0;max-width:none;font-size:13.5px}
+.grp.ext .row{grid-template-columns:minmax(0,1fr) 7.4em;height:auto;min-height:0}.grp.ext .a{color:#a3afc2;font-size:13.5px;line-height:1.45;text-wrap:pretty}.grp.ext .row:hover{background:#0c1119}
+#listnote{color:#a3afc2;margin:8px 0 0;max-width:none;font-size:13px}
 #listnote.err{color:#ffb4b4}
-@container (max-width:560px){#card{padding:10px 10px 16px}.row{grid-template-columns:minmax(0,1fr) 4.4em 7.4em;padding:10px 2px}.row .ver,.row .pg{display:none}.row .why{grid-column:2/span 2}}
+@container (max-width:560px){#card{padding:10px 10px 16px}.row{grid-template-columns:minmax(0,1fr) 4.4em 9.5em 7.4em;padding:7px 2px}.row .ver{display:none}.row .why{grid-column:2/span 2}}
 </style></head>
 <body>
 <nav id="nav" aria-label="XPilot"><a class="back" href="https://www.xpilot.org/" title="Back to xpilot.org">← xpilot.org</a><button id="tab" aria-current="page">Servers</button>
@@ -150,7 +153,7 @@ html.autostart #status:empty::before{content:"Joining…"}
 import { createKernel, wispBackend, openHttpDisk, domCodeToLinux, checkSupport } from "/unkernel/web.mjs";
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const AUTOJOIN = q.has("server") || q.has("autostart");
-if (AUTOJOIN) { document.documentElement.classList.add("autostart"); $("start").classList.add("gone"); }
+if (AUTOJOIN) { document.documentElement.classList.add("autostart","joining"); $("start").classList.add("gone"); }
 const cleanServer = s => (s || "").replace(/[^A-Za-z0-9.:-]/g, "").slice(0, 80);
 const clean = s => (s || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 14);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -215,8 +218,8 @@ function row(s) {   // fixed two-line row: name / host · version · players (so
   const city = s.city ? `<div class="city">${esc(s.city)}</div>` : "";
   return `<div class="row${ok ? "" : " off"}" data-key="${esc(key)}"${ok ? "" : ` title="${esc(s.reason || "not compatible")}"`}>
     <div class="a"><div class="l1"><span class="map">${esc(s.map)}</span>${beta ? '<span class="tag">beta</span>' : ""}</div>
-    <div class="host" title="${esc(`${s.host}:${s.port}${who ? " · " + who : ""}`)}">${esc(s.host)}:${s.port}${who ? ` · <span class="who">${esc(who)}</span>` : ""}</div>${city}</div>
-    ${ok ? `<span class="n ver">${esc(s.version)}</span><span class="n pl" title="Players / bases">${s.users}/${s.bases}${s.queue ? ` +${s.queue}` : ""}</span><span class="n pg" title="${esc(pingTip)}">${ping}</span>
+    <div class="host" title="${esc(`${s.host}:${s.port}${who ? " · " + who : ""}`)}">${esc(s.host)}:${s.port}${who ? ` · <span class="who">${esc(who)}</span>` : ""}</div></div>
+    ${ok ? `<span class="n ver">${esc(s.version)}</span><span class="n pl" title="Players / bases">${s.users}/${s.bases}${s.queue ? ` +${s.queue}` : ""}</span><span class="n pg" title="${esc(pingTip)}">${ping}${city}</span>
     <span class="jb${busy ? " busy" : ""}"><button class="btn main${busy ? " busy" : ""}" type="button" data-join="${esc(key)}" data-client="${cl}" aria-label="Join ${esc(s.map)} (${esc(s.host)}) with the ${CLIENTS[cl]} client">${busy ? "Joining…" : "Join"}</button>${menu}</span>`
     : `<span class="why">${esc(s.reason || "not compatible")}</span>`}</div>`;
 }
@@ -327,8 +330,8 @@ function setNav() {
   inGame ? $("tab").removeAttribute("aria-current") : $("tab").setAttribute("aria-current", "page");
   inGame ? $("now").setAttribute("aria-current", "page") : $("now").removeAttribute("aria-current");
 }
-function showList(msg, isErr) { if (joining && !session) { joining = ""; render(); } document.documentElement.classList.remove("autostart"); start.classList.remove("gone"); setNav(); if (msg !== undefined) say(msg, isErr); loadServers(); }
-function showGame() { if (!session) return; if (joining) { joining = ""; render(); } start.classList.add("gone"); setNav(); c.focus(); }
+function showList(msg, isErr) { if (joining && !session) { joining = ""; render(); } document.documentElement.classList.remove("autostart","joining"); start.classList.remove("gone"); setNav(); if (msg !== undefined) say(msg, isErr); loadServers(); }
+function showGame() { if (!session) return; if (joining) { joining = ""; render(); } document.documentElement.classList.remove("autostart","joining"); start.classList.add("gone"); setNav(); c.focus(); }
 $("tab").addEventListener("click", () => showList());
 $("now").addEventListener("click", showGame);
 $("leave").addEventListener("click", () => leave());
@@ -400,7 +403,7 @@ async function launch(server = "", client = "classic") {
   try {
     if (running) { leaving = true; await stopClient(); leaving = false; }
     const NAME = nick(), run = ++runId;
-    session = { target: server, client, label: server ? (find(server)?.map || server) : "In-game server browser" }; drawn = false;
+    session = { target: server, client, label: server ? (find(server)?.map || server) : "In-game server browser" }; drawn = false; document.documentElement.classList.add("joining");
     $("badgetxt").textContent = { classic: "XPILOT 4.5.5", ng: "XPILOT NG", bp: "BLOODSPILOT" }[client] || "XPILOT";
     say(server ? `Joining ${session.label} with the ${CLIENTS[client]} client…` : `Starting the ${CLIENTS[client]} client…`);
     script ||= await (await fetch("/start.sh")).text();
