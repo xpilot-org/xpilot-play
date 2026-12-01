@@ -147,6 +147,13 @@ html:not(.joining):not(.autostart) body:not(.ingame) #card{min-height:0}
 .row.un{grid-template-columns:minmax(0,1fr) 7.4em 17em;opacity:.78}.row.un .map{color:#cbd5e1}.row.un .pg{align-items:flex-start;justify-content:flex-start}
 .row.un .rs{color:#d9a35a;font-size:12px;line-height:1.3;margin-top:2px}.row.un .city{margin-top:0}
 @container (max-width:560px){.row.un{grid-template-columns:minmax(0,1fr) 11em}}
+/* direct connect: one quiet toggle under the list; the form opens inline */
+.dc{margin:12px 0 0}
+.dc form{display:flex;flex-wrap:wrap;align-items:center;gap:.5em .8em;margin:6px 0 0;padding:8px 10px;background:#0c151c;border:1px solid #1a2833;border-left:3px solid #67d4ff;border-radius:4px}
+#dchost{flex:1 1 14em;min-width:0;max-width:24em}
+#dchost[aria-invalid=true]{border-bottom-color:#ff8a8a}
+.dcnote{flex:1 0 100%;margin:0;color:#8e99ad;font-size:12px;line-height:1.5}.dcnote a{color:#8fdcff;text-decoration:none}.dcnote a:hover,.dcnote a:focus-visible{text-decoration:underline}
+.dcnote.err{color:#ffb4b4}
 /* the card */
 #ic{position:fixed;z-index:20;box-sizing:border-box;display:flex;flex-direction:column;background:#0b0d12;border:1px solid #2a3242;border-radius:10px;box-shadow:0 10px 32px #000c,0 0 0 1px #0008;
   color:#cbd5e1;font:12px/1.5 'Lucida Grande',Verdana,Helvetica,sans-serif;overflow:hidden}
@@ -176,6 +183,10 @@ html:not(.joining):not(.autostart) body:not(.ingame) #card{min-height:0}
 </div>
 <p id="listnote">Loading the server list…</p>
 <div id="list" hidden></div>
+<div class="dc" id="dc"><button type="button" class="utog" id="dctog" aria-expanded="false" aria-controls="dcform" title="Join a server by address, even one that isn't listed">Direct connect ▾</button>
+<form id="dcform" hidden novalidate autocomplete="off"><input id="dchost" type="text" inputmode="url" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="host or host:port" aria-label="Server address: host, host:port or [ipv6]:port" aria-describedby="dcnote">
+<button class="btn" type="submit">Connect</button>
+<p class="dcnote" id="dcnote">Port defaults to 15345. Listed servers join as usual. Unlisted ones connect straight from your browser and need <a href="https://github.com/xpilot-org/xpilot-edge" target="_blank" rel="noopener">xpilot-edge</a> (WebTransport/WebSocket).</p></form></div>
 </div></div>
 <div id="bar"><div id="status" aria-live="polite" hidden></div><p id="warn" hidden></p></div></div>
 <div id="badge"><span id="badgetxt">XPILOT</span><span id="led" title="power"></span></div></div>
@@ -194,7 +205,7 @@ html:not(.joining):not(.autostart) body:not(.ingame) #card{min-height:0}
 // Guest: unkernel's base system + /xpilot-root.erofs (Xorg fbdev/evdev + classic client) + optional client disks (image/, clients/).
 // Query: ?server=<host[:port]> (join directly), ?client=auto|classic|ng|bp, ?name=<nick>, ?autostart=1, ?wisp=<url>, ?log=1.
 import { createKernel, wispBackend, openHttpDisk, domCodeToLinux, checkSupport } from "/unkernel/web.mjs";
-import { transportIndex, transportsFor, transportTag, transportTip, mergedInfo, jsonHtml, place } from "/lobby.mjs";
+import { transportIndex, transportsFor, transportTag, transportTip, mergedInfo, jsonHtml, place, parseDirect, directHref } from "/lobby.mjs";
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const AUTOJOIN = q.has("server") || q.has("autostart");
 if (AUTOJOIN) { document.documentElement.classList.add("autostart","joining"); $("start").classList.add("gone"); }
@@ -256,9 +267,9 @@ function alignCounts() {
   addEventListener("resize", q); }
 // ---- live server list (play.xpilot.org/servers.json: the meta list, probed by the relay) ----
 const OWN = /(^|\.)xpilot\.org$|^157\.230\.15\.236$/;           // servers run by xpilot.org (the Tournament server on our droplet)
-const BETA = /\b(beta|test|testing|dev)\b/i, NG = /ng$/i;       // NG: XPilot NG / TNG servers (polygon maps)
+const BETA = /\b(beta|test|testing|dev)\b/i, NG = /ng$|infinity/i;       // NG: XPilot NG / TNG servers (polygon maps)
 const CLIENTS = { classic: "Classic 4.5.5", ng: "XPilot NG 4.7.3", bp: "BloodsPilot 1.4.0" }, SHORT = { classic: "Classic 4.5.5", ng: "NG 4.7.3", bp: "BloodsPilot 1.4.0" };
-const WEB = "XPilot Web 0.5.2";   // native Canvas client (not Linux/WASM); bump patch on each play.xpilot.org/join release
+const WEB = "XPilot Web 0.5.3";   // native Canvas client (not Linux/WASM); bump patch on each play.xpilot.org/join release
 // minimal platform icons for the client menu: a globe for the browser client, a desktop (X11 in the Linux VM) for the others
 const ICON_WEB = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><ellipse cx="8" cy="8" rx="2.6" ry="6.2"/><path d="M1.8 8h12.4M2.9 4.8h10.2M2.9 11.2h10.2"/></svg>';
 const ICON_DESK = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.6" y="2.4" width="12.8" height="8.6" rx="1.2"/><path d="M5.5 13.8h5M8 11v2.8"/></svg>';
@@ -272,6 +283,7 @@ const about = (f, name) => `href="https://www.xpilot.org/gameplay/#${ABOUT[f]}" 
 // Which clients can join which servers, first = default. Based on real joins through play.xpilot.org
 // (classic on 4.5.4/4.5.5/4.7.3ng/5.1.0tng, NG on 4.7.3ng/5.1.0tng, BloodsPilot on 4.5.5/4.7.3ng/5.1.0tng); edit here.
 const COMPAT = [
+  [/infinity/i, ["ng", "classic", "bp"]],   // xpilot-infinity ("5.4.0infinity+"): an NG-family server
   [/^4\.5/, ["classic", "ng", "bp"]],
   [/^4\.7.*ng$/i, ["ng", "classic", "bp"]],
   [/^5\..*tng$/i, ["ng", "classic", "bp"]],
@@ -438,6 +450,22 @@ async function loadServers() {
 $("f").addEventListener("submit", e => e.preventDefault());
 const closeMenus = except => { for (const m of document.querySelectorAll("#list .menu:not([hidden])")) if (m !== except) {
   m.hidden = true; m.previousElementSibling?.setAttribute("aria-expanded", "false"); } };
+// ---- Direct connect: type host[:port] (or paste an xpilot-edge URL) -> XPilot Web with direct=1 (never this site's UDP relay for unlisted hosts) ----
+{
+  const tog = $("dctog"), form = $("dcform"), inp = $("dchost"), note = $("dcnote"), hint = note.innerHTML;
+  const set = (msg, bad) => { if (msg) note.textContent = msg; else note.innerHTML = hint; note.classList.toggle("err", !!bad); inp.setAttribute("aria-invalid", String(!!bad)); };
+  const open = on => { form.hidden = !on; tog.setAttribute("aria-expanded", String(on)); tog.textContent = on ? "Direct connect ▴" : "Direct connect ▾"; if (on) inp.focus({ preventScroll: false }); else set(); };
+  tog.addEventListener("click", () => open(form.hidden));
+  inp.addEventListener("input", () => { if (inp.getAttribute("aria-invalid") === "true") set(); });
+  inp.addEventListener("keydown", e => { if (e.key === "Escape") { open(false); tog.focus({ preventScroll: true }); e.stopPropagation(); } });
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const t = parseDirect(inp.value);
+    if (!t) { set("Enter a host name or IP, optionally with :port (or [ipv6]:port).", true); inp.focus(); return; }
+    nick();   // persist the typed pilot name first, like the Join links
+    location.assign(directHref(t));
+  });
+}
 $("list").addEventListener("click", e => {
   const u = e.target.closest(".utog"); if (u) { showUnr = !showUnr; render(); $("list").querySelector(".utog")?.focus({ preventScroll: true }); return; }
   const i = e.target.closest(".ib"); if (i) { e.preventDefault(); toggleInfo(i); return; }

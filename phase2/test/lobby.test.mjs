@@ -40,3 +40,22 @@ assert.equal(place({ left: 500, right: 520, top: 660, bottom: 680 }, 460, 500, v
 assert.equal(place({ left: 500, right: 520, top: 100, bottom: 120 }, 460, 300, vw, vh).side, "below");
 assert.equal(place({ left: 10, right: 20, top: 10, bottom: 20 }, 460, 300, 320, 400).width, 304);          // narrow viewport shrinks the card
 console.log("ok");
+
+// ---- Direct connect parsing ----
+import { parseDirect, directHref } from "../web/lobby.mjs";
+const pd = s => parseDirect(s);
+assert.deepEqual(pd("  Play.Example.org  "), { host: "play.example.org", port: 15345 });
+assert.deepEqual(pd("10.0.0.5:15346"), { host: "10.0.0.5", port: 15346 });
+assert.deepEqual(pd("[2001:db8::1]:16000"), { host: "2001:db8::1", port: 16000 });
+assert.deepEqual(pd("[::1]"), { host: "::1", port: 15345 });
+assert.deepEqual(pd("fe80::1"), { host: "fe80::1", port: 15345 });
+assert.deepEqual(pd("xpilot://srv.example:15345/"), { host: "srv.example", port: 15345 });
+assert.deepEqual(pd("http://srv.example:15346"), { host: "srv.example", port: 15346 });                          // not an edge URL
+assert.deepEqual(pd("https://edge.example.org"), { host: "edge.example.org", port: 15345, edge: { port: 4433 } });
+assert.deepEqual(pd("https://edge.example.org:8443/udp?port=15346"), { host: "edge.example.org", port: 15346, edge: { port: 8443 } });
+assert.deepEqual(pd("wss://user@[::1]:9443"), { host: "::1", port: 15345, edge: { port: 9443 } });
+for (const bad of ["", "  ", "host:", "host:0", "host:65536", "host:abc", "-x.org", "ho_st", "[abc]", "[::1", "https://", ":15345", "x:1:2", "a.b:15345:7"]) assert.equal(pd(bad), null, `reject ${JSON.stringify(bad)}`);
+assert.equal(directHref(pd("Srv.Example:15346")), "/join?host=srv.example&port=15346&direct=1");
+assert.equal(directHref(pd("https://e.example:8443?port=15346")), "/join?host=e.example&port=15346&direct=1&edge=e.example%3A8443");
+assert.equal(directHref(pd("wss://[::1]")), "/join?host=%3A%3A1&port=15345&direct=1&edge=%5B%3A%3A1%5D%3A4433");
+console.log("lobby direct-connect parsing ok");

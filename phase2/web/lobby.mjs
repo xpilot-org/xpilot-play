@@ -49,3 +49,41 @@ export function place(a, w, h, vw, vh, m = 8, gap = 6) {
   const left = Math.min(Math.max(a.left, m), Math.max(m, vw - w - m));
   return { left, top, width: w, maxHeight: hh, side };
 }
+
+// ---- Direct connect: whatever a player typed or pasted -> a /join link ----
+// `host`, `host:port`, `[v6]`, `[v6]:port` (port defaults to 15345) or a pasted https:// / wss:// / wt:// URL of a server's xpilot-edge
+// (host and the URL's port, default 4433, locate the edge; `?port=` in it is the game port). Whitespace and other schemes are dropped.
+// Returns { host, port, edge?: { port } } or null. The link goes to XPilot Web with direct=1: listed servers use their published
+// transports, unlisted ones only their own xpilot-edge, never this site's UDP relay.
+export const GAME_PORT = 15345, EDGE_PORT = 4433;
+const port16 = s => { const n = /^\d{1,5}$/.test(s || "") ? +s : NaN; return n >= 1 && n <= 65535 ? n : undefined; };
+const v6ok = h => (/^[0-9A-Fa-f:]+$/.test(h) || /^[0-9A-Fa-f:]+(\.\d{1,3}){3}$/.test(h)) && (h.match(/:/g) || []).length >= 2 && (h.match(/:/g) || []).length <= 7 && !/:::/.test(h) && (h.match(/::/g) || []).length <= 1;
+export function parseDirect(input) {
+  let s = String(input ?? "").replace(/\s+/g, "");
+  const sm = /^([A-Za-z][A-Za-z0-9+.-]*):\/\//.exec(s), scheme = sm ? sm[1].toLowerCase() : "";
+  if (sm) s = s.slice(sm[0].length);
+  const query = new URLSearchParams((/\?([^#]*)/.exec(s) || [])[1] || "");
+  s = s.replace(/[/?#].*$/, "").replace(/^[^@]*@/, "");
+  if (!s) return null;
+  let host, rest = "";
+  if (s[0] === "[") {
+    const m = /^\[([0-9A-Fa-f:.]+)\](?::(\d+))?$/.exec(s);
+    if (!m || !v6ok(m[1])) return null;
+    host = m[1].toLowerCase(); rest = m[2] ?? "";
+  } else if ((s.match(/:/g) || []).length > 1) {
+    if (!v6ok(s)) return null;   // bare IPv6: no port possible
+    host = s.toLowerCase();
+  } else {
+    const i = s.indexOf(":"), h = i < 0 ? s : s.slice(0, i); rest = i < 0 ? "" : s.slice(i + 1);
+    if (!/^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$/.test(h) || h.length > 253) return null;
+    host = h.toLowerCase();
+    if (i >= 0 && !rest) return null;
+  }
+  const p = rest === "" ? undefined : port16(rest);
+  if (rest !== "" && p === undefined) return null;
+  if (/^(https|wss|wt)$/.test(scheme)) return { host, port: port16(query.get("port")) ?? GAME_PORT, edge: { port: p ?? EDGE_PORT } };
+  return { host, port: p ?? GAME_PORT };
+}
+export function directHref(t) {
+  return `/join?host=${encodeURIComponent(t.host)}&port=${t.port}&direct=1` + (t.edge ? `&edge=${encodeURIComponent(`${t.host.includes(":") ? `[${t.host}]` : t.host}:${t.edge.port}`)}` : "");
+}
