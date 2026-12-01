@@ -191,10 +191,22 @@ function randomName() {
     if (n.length <= 12 && crypto.getRandomValues(new Uint8Array(1))[0] < 96) n += 2 + crypto.getRandomValues(new Uint8Array(1))[0] % 98;
     if (n.length <= 14) return n; }
 }
+// pilot name: an override in the shared `xpilot` JSON cookie (Domain=.xpilot.org; XPilot Web at /native/ reads and writes
+// it too, with its other settings) mirrored in localStorage; a fresh visitor gets a callsign, saved at once
+const readPrefs = () => { const m = document.cookie.match(/(?:^|;\s*)xpilot=([^;]*)/);
+  try { const v = m ? JSON.parse(decodeURIComponent(m[1])) : null; if (v && typeof v === "object") return v; } catch {}
+  try { const v = JSON.parse(localStorage.getItem("xpilot.prefs") || "null"); if (v && typeof v === "object") return v; } catch {} return {}; };
+function saveName(n) {
+  if (!n) return; const p = readPrefs(); p.name = n; const s = JSON.stringify(p);
+  try { localStorage.setItem("xpilot.prefs", s); localStorage.setItem("xpilot.name", n); } catch {}
+  document.cookie = `xpilot=${encodeURIComponent(s)}; ${/(^|\.)xpilot\.org$/.test(location.hostname) ? "Domain=.xpilot.org; " : ""}Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+}
 let saved = ""; try { saved = clean(localStorage.getItem("xpilot.name")); } catch {}
-if (!saved) { saved = randomName(); try { localStorage.setItem("xpilot.name", saved); } catch {} }
-$("name").value = clean(q.get("name")) || saved;
-const nick = () => { const n = clean($("name").value) || saved; try { localStorage.setItem("xpilot.name", n); } catch {} return n; };
+saved = clean(readPrefs().name) || saved || randomName();
+const fromUrl = clean(q.get("name")); saveName(fromUrl || saved); if (fromUrl) saved = fromUrl;
+$("name").value = saved;
+const nick = () => { const n = clean($("name").value) || saved; saveName(n); return n; };
+$("name").addEventListener("change", () => { const n = clean($("name").value); if (n) { saved = n; saveName(n); } });
 if (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches)
   warnMsg("XPilot needs a physical keyboard. On a phone or tablet you can look around, but not fly.");
 
