@@ -33,7 +33,8 @@ Play the XPilot X11 clients (classic 4.5.5, plus XPilot NG and BloodsPilot) from
     input, Wisp networking) and `start.sh` (mounts the image, chroots Xorg + xpilot)
   - `gateway/` – `server.mjs` (static files with Range + COOP/COEP, Wisp gateway at `/wisp/`, Origin check, per-IP cap)
     and `allowlist.mjs` (TCP only to the meta server; UDP only to hosts the meta server lists)
-  - `test/browser.mjs` (end-to-end in headless Chrome), `test/welcome.mjs`, `test/allowlist.test.mjs`
+  - `web/lobby.mjs` – pure helpers of the server list (meta2 `+wt`/`+ws` transport matching, ⓘ JSON card, popover placement)
+  - `test/browser.mjs` (end-to-end in headless Chrome), `test/welcome.mjs`, `test/allowlist.test.mjs`, `test/lobby.test.mjs` (offline), `test/lobby-ui.mjs <url>` (lobby UI in headless Chrome)
 - `deploy/` – production compose for the droplet (Caddy TLS for play/wisp.xpilot.org, broker with 2 seats, gateway),
   `Caddyfile`, `stage-site.sh`, `.env.example`, `compose.local.yaml` (local smoke test); see `deploy/README.md`.
 - `ci/check.yml` – GitHub Actions workflow, to be moved to `.github/workflows/` (needs a token with `workflow` scope).

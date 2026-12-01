@@ -93,7 +93,7 @@ body.ingame #bar{display:none!important}
 .grp>.gh{display:flex;align-items:baseline;gap:10px;padding:5px 10px;margin:0;background:#0c151c;border:1px solid #1a2833;border-left:3px solid #67d4ff;border-radius:4px;text-decoration:none;cursor:pointer;font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:#8fdcff}
 .grp>.gh:hover{color:#d8f5ff;background:#101820;box-shadow:none}.grp>.gh:focus-visible{outline:2px solid #8fdcff;outline-offset:2px}
 .grp>.gh b{color:#8fdcff;font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.08em}.grp>.gh span{color:#8e99ad;font-size:12px;text-transform:none;letter-spacing:0;font-weight:500}.grp>.gh .cnt{margin-left:auto;margin-right:-3px;width:97.2px;flex:none;text-align:center;color:#8fdcff;font-weight:600;font-variant-numeric:tabular-nums}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 5.2em 5em 13.5em 7.2em;align-items:start;gap:0 10px;padding:7px 8px;margin:0;border-radius:0;border-bottom:1px solid #141a26;height:auto;min-height:0;box-sizing:border-box;cursor:default}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 8.6em 5em 13.5em 7.2em;align-items:start;gap:0 10px;padding:7px 8px;margin:0;border-radius:0;border-bottom:1px solid #141a26;height:auto;min-height:0;box-sizing:border-box;cursor:default}
 .row:nth-of-type(even){background:transparent}.row:hover{background:#0c1119}
 .row .n{text-align:left;white-space:nowrap;color:#cbd5e1;font-size:14px}.row .pl{color:#cbd5e1}.row .ver{color:#cbd5e1;font-size:13px}
 .row .pg{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;white-space:normal;line-height:1.3;color:#cbd5e1;font-variant-numeric:tabular-nums}
@@ -129,6 +129,36 @@ html:not(.joining):not(.autostart) body:not(.ingame) #screen{flex:1 1 auto;heigh
 html:not(.joining):not(.autostart) body:not(.ingame) #c{position:absolute;width:0!important;height:0!important;max-width:0;max-height:0;overflow:hidden;opacity:0;pointer-events:none}
 html:not(.joining):not(.autostart) body:not(.ingame) #start{position:relative;inset:auto;flex:0 1 auto;height:auto;width:100%;min-height:0;max-height:100%;overflow:auto}
 html:not(.joining):not(.autostart) body:not(.ingame) #card{min-height:0}
+
+/* ⓘ server info button: invisible until the row is hovered / focused / its card is open; always faint on touch */
+.row{position:relative}.row .l1{display:flex;align-items:center;flex-wrap:wrap;column-gap:0}.row .l1 .map{min-width:0;flex:0 1 auto}.row .l1 .tag,.row .l1 .ib{flex:none}
+.ib{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin:-3px 0 -3px .45em;border-radius:999px;
+  color:#8e99ad;font:600 13px/1 'Lucida Grande',Verdana,sans-serif;cursor:pointer;opacity:0;transition:opacity .12s,background .12s,box-shadow .12s,color .12s}
+.row:hover .ib,.row:focus-within .ib,.ib:focus-visible,.ib[aria-expanded=true]{opacity:1}
+.ib:hover,.ib[aria-expanded=true]{color:#e6f8ff;background:rgba(103,212,255,.16);box-shadow:0 0 0 1px rgba(103,212,255,.55),0 0 10px rgba(103,212,255,.25)}
+.ib:active{transform:scale(.92)}.ib:focus-visible{outline:2px solid #8fdcff;outline-offset:1px}
+@media (hover:none){.ib{opacity:.65}}
+.tp{color:#67d4ff;font-size:12px;font-weight:600;cursor:help;white-space:nowrap}
+/* unreachable servers: hidden until asked for */
+.unr{margin:12px 0 0}
+.utog{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:.5em;padding:3px 10px;border-radius:999px;color:#8e99ad;font-size:12.5px;cursor:pointer;transition:color .12s,background .12s,box-shadow .12s}
+.utog:hover{color:#e6f8ff;background:rgba(103,212,255,.1);box-shadow:0 0 0 1px rgba(103,212,255,.35)}.utog:focus-visible{outline:2px solid #8fdcff;outline-offset:2px}
+.grp.un{margin-top:6px;opacity:.85}.grp.un>.gh{border-left-color:#4a5468;color:#8e99ad;cursor:default}.grp.un>.gh:hover{background:#0c151c;color:#8e99ad}.grp.un>.gh b{color:#a3afc2}.grp.un>.gh span{color:#6f7a8e}
+.row.un{grid-template-columns:minmax(0,1fr) 7.4em 17em;opacity:.78}.row.un .map{color:#cbd5e1}.row.un .pg{align-items:flex-start;justify-content:flex-start}
+.row.un .rs{color:#d9a35a;font-size:12px;line-height:1.3;margin-top:2px}.row.un .city{margin-top:0}
+@container (max-width:560px){.row.un{grid-template-columns:minmax(0,1fr) 11em}}
+/* the card */
+#ic{position:fixed;z-index:20;box-sizing:border-box;display:flex;flex-direction:column;background:#0b0d12;border:1px solid #2a3242;border-radius:10px;box-shadow:0 10px 32px #000c,0 0 0 1px #0008;
+  color:#cbd5e1;font:12px/1.5 'Lucida Grande',Verdana,Helvetica,sans-serif;overflow:hidden}
+#ic[hidden]{display:none}
+#ic header{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #1a2030;background:#0e1219}
+#ic header b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f1f5f9;font-size:13px;font-weight:600}
+#ic header small{color:#8e99ad;font-size:11.5px;flex:none}
+#ic button{all:unset;box-sizing:border-box;flex:none;padding:2px 9px;border-radius:6px;border:1px solid rgba(103,212,255,.5);color:#8fdcff;font-size:12px;cursor:pointer}
+#ic button:hover,#ic button:focus-visible{background:#67d4ff;color:#04121a;border-color:#67d4ff}
+#ic button.x{border-color:transparent;color:#8e99ad;padding:2px 6px}#ic button.x:hover{background:#1a2030;color:#fff;border-color:transparent}
+#ic pre{margin:0;padding:10px 12px;overflow:auto;flex:1 1 auto;min-height:0;font:12px/1.5 "DejaVu Sans Mono",Menlo,Consolas,monospace;color:#cbd5e1;white-space:pre;tab-size:2;user-select:text;scrollbar-width:thin;scrollbar-color:#2a3242 #0b0d12}
+#ic .jk{color:#8fdcff}#ic .js{color:#a5d6a7}#ic .jn{color:#f0b66b}#ic .jl{color:#d49cff}
 </style></head>
 <body>
 <nav id="nav" aria-label="XPilot"><a class="back" href="https://www.xpilot.org/" title="Back to xpilot.org">← xpilot.org</a><button id="tab" aria-current="page">Servers</button>
@@ -164,6 +194,7 @@ html:not(.joining):not(.autostart) body:not(.ingame) #card{min-height:0}
 // Guest: unkernel's base system + /xpilot-root.erofs (Xorg fbdev/evdev + classic client) + optional client disks (image/, clients/).
 // Query: ?server=<host[:port]> (join directly), ?client=auto|classic|ng|bp, ?name=<nick>, ?autostart=1, ?wisp=<url>, ?log=1.
 import { createKernel, wispBackend, openHttpDisk, domCodeToLinux, checkSupport } from "/unkernel/web.mjs";
+import { transportIndex, transportsFor, transportTag, transportTip, mergedInfo, jsonHtml, place } from "/lobby.mjs";
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const AUTOJOIN = q.has("server") || q.has("autostart");
 if (AUTOJOIN) { document.documentElement.classList.add("autostart","joining"); $("start").classList.add("gone"); }
@@ -231,6 +262,7 @@ const WEB = "XPilot Web 0.5.2";   // native Canvas client (not Linux/WASM); bump
 // minimal platform icons for the client menu: a globe for the browser client, a desktop (X11 in the Linux VM) for the others
 const ICON_WEB = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><ellipse cx="8" cy="8" rx="2.6" ry="6.2"/><path d="M1.8 8h12.4M2.9 4.8h10.2M2.9 11.2h10.2"/></svg>';
 const ICON_DESK = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.6" y="2.4" width="12.8" height="8.6" rx="1.2"/><path d="M5.5 13.8h5M8 11v2.8"/></svg>';
+let tIdx = new Map(), meta2Ok = false, showUnr = false;   // tIdx: meta2 transports by host:port / ip:port
 let joining = "", booted = false, pending = null, timer = 0, known = [], session = null, running = false, leaving = false, drawn = false, busy = false, runId = 0, script = "";
 const OVR = q.get("client") in CLIENTS ? q.get("client") : null;   // ?client= override for direct links; the list joins with each family's client
 const family = v => NG.test(v || "") ? "ng" : "classic";        // BloodsPilot is a client only (no servers of its own): it lives in Join ▾, not here
@@ -267,10 +299,15 @@ function row(s) {   // fixed two-line row: name / host · version · players (so
   const menu = (cls.length > 1 || web) && !busy ? `<button class="btn tog" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Other clients for ${esc(s.map)}" title="Join with another client">▾</button>
     <div class="menu" role="menu" hidden>${webItem}${cls.map(c => `<button class="mi" role="menuitem" data-join="${esc(key)}" data-client="${c}">${ICON_DESK}${CLIENTS[c]}<small>Linux/WASM</small></button>`).join("")}</div>` : "";
   const city = s.city ? `<div class="city">${esc(s.city)}</div>` : "";
+  const tr = transportsFor(tIdx, s), tag = transportTag(tr), tp = tag ? `<span class="tp" title="${esc(transportTip(tr))}">${tag}</span>` : "";
+  const ib = `<button class="ib" type="button" data-info="${esc(key)}" aria-haspopup="dialog" aria-expanded="false" aria-label="All data about ${esc(s.map)} (${esc(s.host)}:${s.port})" title="Server details (JSON)">ⓘ</button>`;
+  if (s.reachable === false) return `<div class="row off un" data-key="${esc(key)}">
+    <div class="a"><div class="l1"><span class="map">${esc(s.map)}</span>${ib}</div><div class="host" title="${esc(`${s.host}:${s.port}`)}">${esc(s.host)}:${s.port}</div></div>
+    <span class="n ver">${esc(s.version)}${tp}</span><span class="n pg">${city}<span class="rs">${esc(s.reason || "no reply from server")}</span></span></div>`;
   return `<div class="row${ok ? "" : " off"}" data-key="${esc(key)}"${ok ? "" : ` title="${esc(s.reason || "not compatible")}"`}>
-    <div class="a"><div class="l1"><span class="map">${esc(s.map)}</span>${beta ? '<span class="tag">beta</span>' : ""}</div>
+    <div class="a"><div class="l1"><span class="map">${esc(s.map)}</span>${beta ? '<span class="tag">beta</span>' : ""}${ib}</div>
     <div class="host" title="${esc(`${s.host}:${s.port}${who ? " · " + who : ""}`)}">${esc(s.host)}:${s.port}${s.players.length ? ` · <span class="who">${s.players.map(n => `<span class="pp">${esc(n)}</span>`).join("")}</span>` : ""}</div></div>
-    ${ok ? `<span class="n ver">${esc(s.version)}</span><span class="n pl" title="Players / bases">${s.users}/${s.bases}${s.queue ? ` +${s.queue}` : ""}</span><span class="n pg" title="${esc(pingTip)}">${ping}${city}</span>
+    ${ok ? `<span class="n ver">${esc(s.version)}${tp}</span><span class="n pl" title="Players / bases">${s.users}/${s.bases}${s.queue ? ` +${s.queue}` : ""}</span><span class="n pg" title="${esc(pingTip)}">${ping}${city}</span>
     <span class="jb${busy ? " busy" : ""}">${web && !busy ? `<a class="btn main" data-native="${esc(key)}" href="${webHref}" aria-label="Join ${esc(s.map)} (${esc(s.host)}) with ${WEB}">Join</a>` : `<button class="btn main${busy ? " busy" : ""}" type="button" data-join="${esc(key)}" data-client="${cl}" aria-label="Join ${esc(s.map)} (${esc(s.host)}) with the ${CLIENTS[cl]} client">${busy ? "Joining…" : "Join"}</button>`}${menu}</span>`
     : `<span class="why">${esc(s.reason || "not compatible")}</span>`}</div>`;
 }
@@ -302,10 +339,27 @@ function render() {
     for (const el of old.values()) el.remove();
     want.forEach((el, i) => { if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });   // moves only when needed
   }
-  for (const sec of L.querySelectorAll("section.grp")) {
+  for (const sec of L.querySelectorAll("section.grp[data-f]")) {
     const f = sec.dataset.f || "";
     sec.hidden = filter !== "all" && filter !== f;
   }
+  renderUnreachable(L);
+}
+// Unreachable servers (the relay's probe got no answer): kept out of the main list, one quiet toggle at the bottom shows them
+function renderUnreachable(L) {
+  const list = unreach.filter(s => filter === "all" || filter === family(s.version)), n = list.length;
+  let U = L.querySelector(".unr");
+  if (!n || filter === "io") { U?.remove(); closeInfoIfGone(); return; }
+  if (!U) { U = html(`<div class="unr"><button class="utog" type="button" aria-controls="unrbox"></button><section class="grp un" id="unrbox" aria-label="Unreachable servers" hidden>
+    <div class="gh"><b>Unreachable</b><span>no answer to our probe: behind a firewall or NAT, or offline</span><span class="cnt"></span></div><div class="rows"></div></section></div>`); L.appendChild(U); }
+  else if (U !== L.lastElementChild) L.appendChild(U);
+  const t = U.querySelector(".utog"), box = U.querySelector(".grp.un"), label = `${showUnr ? "Hide" : "Show"} ${n} unreachable server${n === 1 ? "" : "s"} ${showUnr ? "▴" : "▾"}`;
+  if (t.textContent !== label) t.textContent = label;
+  t.setAttribute("aria-expanded", String(showUnr)); box.hidden = !showUnr;
+  if (!showUnr) { closeInfoIfGone(); return; }
+  box.querySelector(".cnt").textContent = n === 1 ? "1 server" : `${n} servers`;
+  const h = list.map(row).join(""), rows = box.querySelector(".rows");
+  if (rows.dataset.h !== h) { rows.innerHTML = h; rows.dataset.h = h; }
 }
 let filter = "all";
 {
@@ -344,14 +398,27 @@ async function measureRelay() {
   if (best < Infinity) relayRtt = Math.max(1, Math.round(best));
   if (known.length) render();   // ping cells only (fixed width, updated in place)
 }
+let unreach = [], infoOf = new Map(), m2Sig = "";
+// meta2.xpilot.org/v1/servers.json (CORS-open): which servers advertise direct WebTransport / WebSocket. Errors are ignored
+// (the last good answer stays). Resolves true when the transports we show changed.
+async function loadTransports() {
+  try {
+    const r = await fetch("https://meta2.xpilot.org/v1/servers.json", { cache: "no-cache", signal: AbortSignal.timeout(5000) }); if (!r.ok) return false;
+    const idx = transportIndex((await r.json()).servers), sig = JSON.stringify([...idx]);
+    if (sig === m2Sig) return false; m2Sig = sig; tIdx = idx; return true;
+  } catch { return false; }
+}
 async function loadServers() {
   clearTimeout(timer); timer = setTimeout(loadServers, 30000);
   const show = !start.classList.contains("gone") && !document.documentElement.classList.contains("autostart");
   try {
     if (show) measureRelay();
+    const m2 = loadTransports();   // meta2 transports: never blocks or breaks the list
     const r = await fetch("/servers.json", { cache: "no-cache" }); if (!r.ok) throw new Error(r.status);
     const { servers: all = [] } = await r.json();
     const servers = all.filter(s => s.reachable !== false), hidden = all.length - servers.length;
+    unreach = all.filter(s => s.reachable === false).sort((a, b) => (family(a.version) < family(b.version) ? 1 : family(a.version) > family(b.version) ? -1 : 0) || a.map.localeCompare(b.map) || a.port - b.port);
+    infoOf = new Map(all.map(s => [keyOf(s), s]));
     const rank = s => (s.compatible !== false ? 1e7 : 0) + (OWN.test(s.host) || OWN.test(s.join || "") || BETA.test(`${s.map} ${s.host} ${s.version}`) ? 1e6 : 0) + s.users * 1000 + s.bases;
     for (const s of [...servers].sort((a, b) => rank(b) - rank(a))) if (!order.has(keyOf(s))) order.set(keyOf(s), order.size);
     known = servers.sort((a, b) => order.get(keyOf(a)) - order.get(keyOf(b)));
@@ -360,6 +427,8 @@ async function loadServers() {
     $("list").hidden = false;
     $("listnote").hidden = !!servers.length;
     $("listnote").textContent = "No reachable servers right now. Try again in a minute.";
+    refreshInfo();
+    m2.then(changed => { if (changed && !start.classList.contains("gone")) { render(); refreshInfo(); } });
   } catch (e) {
     if (!show) return;
     if (!known.length) { $("list").hidden = true; $("listnote").hidden = false; }
@@ -370,6 +439,8 @@ $("f").addEventListener("submit", e => e.preventDefault());
 const closeMenus = except => { for (const m of document.querySelectorAll("#list .menu:not([hidden])")) if (m !== except) {
   m.hidden = true; m.previousElementSibling?.setAttribute("aria-expanded", "false"); } };
 $("list").addEventListener("click", e => {
+  const u = e.target.closest(".utog"); if (u) { showUnr = !showUnr; render(); $("list").querySelector(".utog")?.focus({ preventScroll: true }); return; }
+  const i = e.target.closest(".ib"); if (i) { e.preventDefault(); toggleInfo(i); return; }
   const t = e.target.closest(".tog");
   const nat = e.target.closest("a[data-native]");
   if (nat) { nick(); return; }   // href is already the shareable /join?host=&port=; persist the typed name first
@@ -392,6 +463,61 @@ function join(target, client = "classic") {
   if (!booted) { pending = [target, client]; say(`Will join ${find(target)?.map || target} as soon as Linux has started…`); return; }
   launch(target, client);
 }
+
+// ---- ⓘ card: everything we know about a server (servers.json entry + meta2 transports) as pretty JSON ----
+const ic = document.createElement("div"); ic.id = "ic"; ic.hidden = true; ic.setAttribute("role", "dialog"); ic.setAttribute("aria-label", "Server details");
+ic.innerHTML = `<header><b></b><small>JSON</small><button type="button" class="cp">Copy JSON</button><button type="button" class="x" aria-label="Close" title="Close (Esc)">✕</button></header><pre tabindex="0"></pre>`;
+document.body.appendChild(ic);
+let icKey = "", icPin = false, icBtn = null, icOpenT = 0, icCloseT = 0, icJson = "";
+const anchorFor = key => [...document.querySelectorAll("#list .ib")].find(b => b.dataset.info === key) || null;
+function placeInfo() {
+  const a = icBtn && icBtn.isConnected ? icBtn : (icBtn = anchorFor(icKey)); if (!a) return closeInfo();
+  const r = a.getBoundingClientRect(), v = document.documentElement;
+  ic.style.maxHeight = ""; ic.style.width = "";
+  const p = place(r, 460, Math.min(ic.scrollHeight || 420, 560), v.clientWidth, v.clientHeight);
+  Object.assign(ic.style, { left: p.left + "px", top: p.top + "px", width: p.width + "px", maxHeight: p.maxHeight + "px" });
+}
+function fillInfo() {
+  const s = infoOf.get(icKey); if (!s) return false;
+  const j = mergedInfo(s, transportsFor(tIdx, s)), json = JSON.stringify(j, null, 2);
+  ic.querySelector("b").textContent = `${s.map} · ${s.host}:${s.port}`;
+  if (json !== icJson) { icJson = json; ic.querySelector("pre").innerHTML = jsonHtml(j); }
+  return true;
+}
+function openInfo(btn, pin) {
+  clearTimeout(icOpenT); clearTimeout(icCloseT);
+  if (icBtn && icBtn !== btn) icBtn.setAttribute("aria-expanded", "false");
+  icKey = btn.dataset.info; icBtn = btn; icPin = pin; icJson = "";
+  if (!fillInfo()) return closeInfo();
+  btn.setAttribute("aria-expanded", "true"); ic.hidden = false; placeInfo();
+}
+function closeInfo() {
+  clearTimeout(icOpenT); clearTimeout(icCloseT);
+  for (const b of document.querySelectorAll("#list .ib[aria-expanded=true]")) b.setAttribute("aria-expanded", "false");
+  ic.hidden = true; icKey = ""; icBtn = null; icPin = false;
+}
+function toggleInfo(btn) { if (!ic.hidden && icBtn === btn && icPin) closeInfo(); else openInfo(btn, true); }
+const closeInfoIfGone = () => { if (!ic.hidden && !anchorFor(icKey)) closeInfo(); };
+function refreshInfo() { if (ic.hidden) return; if (!anchorFor(icKey) || !fillInfo()) return closeInfo(); icBtn = anchorFor(icKey); icBtn.setAttribute("aria-expanded", "true"); placeInfo(); }
+// hover: open after a short delay, close shortly after the pointer leaves both the ⓘ and the card (unless pinned by a click)
+$("list").addEventListener("mouseover", e => { const b = e.target.closest(".ib"); if (!b || b.contains(e.relatedTarget)) return;
+  clearTimeout(icCloseT); if (!ic.hidden && icBtn === b) return; if (icPin && !ic.hidden) return; clearTimeout(icOpenT); icOpenT = setTimeout(() => openInfo(b, false), 320); });
+$("list").addEventListener("mouseout", e => { const b = e.target.closest(".ib"); if (!b || b.contains(e.relatedTarget)) return;
+  clearTimeout(icOpenT); if (!icPin) { clearTimeout(icCloseT); icCloseT = setTimeout(closeInfo, 260); } });
+ic.addEventListener("mouseenter", () => clearTimeout(icCloseT));
+ic.addEventListener("mouseleave", () => { if (!icPin) { clearTimeout(icCloseT); icCloseT = setTimeout(closeInfo, 260); } });
+ic.addEventListener("click", async e => {
+  if (e.target.closest(".x")) { const b = icBtn; closeInfo(); b?.focus({ preventScroll: true }); return; }
+  const cp = e.target.closest(".cp"); if (!cp) return; icPin = true;
+  let ok = false; try { await navigator.clipboard.writeText(icJson); ok = true; } catch {}
+  if (!ok) { const ta = document.createElement("textarea"); ta.value = icJson; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand("copy"); } catch {} ta.remove(); }
+  cp.textContent = ok ? "Copied ✓" : "Copy failed"; setTimeout(() => cp.textContent = "Copy JSON", 1600);
+});
+document.addEventListener("click", e => { if (!ic.hidden && !e.target.closest("#ic, .ib")) closeInfo(); });
+document.addEventListener("keydown", e => { if (e.key !== "Escape" || ic.hidden) return; const b = icBtn; closeInfo(); b?.focus({ preventScroll: true }); e.preventDefault(); e.stopPropagation(); }, true);
+addEventListener("resize", () => { if (!ic.hidden) placeInfo(); });
+document.addEventListener("scroll", () => { if (!ic.hidden) placeInfo(); }, true);
 const listReady = loadServers(); window.__refresh = loadServers;
 
 // ---- views: global nav, server list over the monitor, game ----
