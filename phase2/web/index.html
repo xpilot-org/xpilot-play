@@ -215,7 +215,7 @@ const COMPAT = [
   [/^4\.7.*ng$/i, ["ng", "classic", "bp"]],
   [/^5\..*tng$/i, ["ng", "classic", "bp"]],
 ];
-const NATIVE = /^4\.[0-5]/;   // classic-protocol servers also get "Native web" (/native/, xpilot-org/xpilot-webapp) in the Join ▾ menu
+const NATIVE = /^(4\.[0-7]|5\.)/;   // classic 4.0–4.5, NG 4.7.x and TNG 5.x servers also get "Native web" (/native/, xpilot-org/xpilot-web) in the Join ▾ menu
 const clientsFor = v => COMPAT.find(([re]) => re.test(v || ""))?.[1] || [family(v)];
 const autoFor = version => clientsFor(version)[0];
 const clientFor = version => autoFor(version);
