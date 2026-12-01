@@ -106,7 +106,7 @@ body.ingame #bar{display:none!important}
 .row .host{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jb{display:flex;width:100%;position:relative;justify-content:flex-end}.jb .main{flex:1;min-width:0;width:78px;max-width:78px}.jb .tog{width:1.7em;padding:0;margin-left:4px;flex:none;background:transparent;color:#8fdcff;border-color:rgba(103,212,255,.55)}
 .jb .tog:hover{background:rgba(103,212,255,.14);color:#e6f8ff;border-color:#bdf0ff;box-shadow:none}
-.menu{position:absolute;right:0;top:calc(100% + .25em);z-index:5;min-width:13em;display:flex;flex-direction:column;padding:.25em;background:#0b0d12;border:1px solid #2a3242;border-radius:8px;box-shadow:0 .4em 1.2em #000d}
+.menu{position:absolute;right:0;top:calc(100% + .25em);z-index:5;min-width:16.5em;width:max-content;display:flex;flex-direction:column;padding:.25em;background:#0b0d12;border:1px solid #2a3242;border-radius:8px;box-shadow:0 .4em 1.2em #000d}
 .menu .mi{all:unset;padding:.4em .8em;color:#eef2f8;cursor:pointer;white-space:nowrap;border-radius:5px;display:flex;align-items:center;gap:.55em}.menu .mi .ico{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.3;opacity:.85}.jb a.main{text-decoration:none}.menu .mi small{color:#8e99ad;margin-left:.4em}
 .menu .mi:hover,.menu .mi:focus-visible{background:#67d4ff;color:#04121a}.menu .mi:hover small,.menu .mi:focus-visible small{color:#04121a}
 .grp.ext .btn{white-space:nowrap;text-decoration:none}.grp.ext .jb{width:7.2em}
@@ -228,7 +228,7 @@ function alignCounts() {
 const OWN = /(^|\.)xpilot\.org$|^157\.230\.15\.236$/;           // servers run by xpilot.org (the Tournament server on our droplet)
 const BETA = /\b(beta|test|testing|dev)\b/i, NG = /ng$/i;       // NG: XPilot NG / TNG servers (polygon maps)
 const CLIENTS = { classic: "Classic 4.5.5", ng: "XPilot NG 4.7.3", bp: "BloodsPilot 1.4.0" }, SHORT = { classic: "Classic 4.5.5", ng: "NG 4.7.3", bp: "BloodsPilot 1.4.0" };
-const WEB = "XPilot Web 0.5";
+const WEB = "XPilot Web 0.5.1";   // native Canvas client (not Linux/WASM); bump patch on each play.xpilot.org/native/ release
 // minimal platform icons for the client menu: a globe for the browser client, a desktop (X11 in the Linux VM) for the others
 const ICON_WEB = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><ellipse cx="8" cy="8" rx="2.6" ry="6.2"/><path d="M1.8 8h12.4M2.9 4.8h10.2M2.9 11.2h10.2"/></svg>';
 const ICON_DESK = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.6" y="2.4" width="12.8" height="8.6" rx="1.2"/><path d="M5.5 13.8h5M8 11v2.8"/></svg>';
@@ -259,7 +259,7 @@ function row(s) {   // fixed two-line row: name / host · version · players (so
   const web = NATIVE.test(s.version || ""), webHref = `/native/?server=${encodeURIComponent(key)}`;
   const webItem = web ? `<a class="mi" role="menuitem" data-native="${esc(key)}" href="${webHref}" title="Plays in this tab at 60 fps (no Linux VM, loads instantly)">${ICON_WEB}${WEB} <small>default</small></a>` : "";
   const menu = (cls.length > 1 || web) && !busy ? `<button class="btn tog" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Other clients for ${esc(s.map)}" title="Join with another client">▾</button>
-    <div class="menu" role="menu" hidden>${webItem}${cls.map(c => `<button class="mi" role="menuitem" data-join="${esc(key)}" data-client="${c}">${ICON_DESK}${CLIENTS[c]}${!web && c === cl ? " <small>default</small>" : ""}</button>`).join("")}</div>` : "";
+    <div class="menu" role="menu" hidden>${webItem}${cls.map(c => `<button class="mi" role="menuitem" data-join="${esc(key)}" data-client="${c}">${ICON_DESK}${CLIENTS[c]} <small>(Linux/WASM)</small>${!web && c === cl ? " <small>default</small>" : ""}</button>`).join("")}</div>` : "";
   const city = s.city ? `<div class="city">${esc(s.city)}</div>` : "";
   return `<div class="row${ok ? "" : " off"}" data-key="${esc(key)}"${ok ? "" : ` title="${esc(s.reason || "not compatible")}"`}>
     <div class="a"><div class="l1"><span class="map">${esc(s.map)}</span>${beta ? '<span class="tag">beta</span>' : ""}</div>
