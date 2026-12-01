@@ -234,7 +234,7 @@ function render() {
   for (const [f] of FAMILIES) {
     const sec = L.querySelector(`section[data-f="${f}"]`), box = sec.querySelector(".rows");
     const list = known.filter(s => family(s.version) === f);
-    sec.querySelector(".cnt").textContent = `${list.length} online`;
+    sec.querySelector(".cnt").textContent = list.length === 1 ? "1 server" : `${list.length} servers`;
     if (!list.length) { const e = f === "bp" ? "No BloodsPilot servers online." : "None answering right now.";
       if (box.textContent !== e) box.innerHTML = `<div class="empty">${e}</div>`; continue; }
     box.querySelector(".empty")?.remove();
@@ -258,6 +258,18 @@ function render() {
   }
 }
 let filter = "all";
+{
+  const raw = (q.get("f") || "").toLowerCase();
+  const mapped = { classic: "classic", ng: "ng", tng: "ng", bloods: "bp", bloodspilot: "bp", bp: "bp", io: "io", all: "all" }[raw];
+  if (mapped) {
+    filter = mapped;
+    for (const t of $("tabs").querySelectorAll("button[data-f]")) {
+      const on = t.dataset.f === filter;
+      t.classList.toggle("on", on);
+      t.setAttribute("aria-selected", on ? "true" : "false");
+    }
+  }
+}
 $("tabs").addEventListener("click", e => {
   const b = e.target.closest("button[data-f]"); if (!b) return;
   filter = b.dataset.f;
@@ -328,12 +340,13 @@ const listReady = loadServers(); window.__refresh = loadServers;
 // ---- views: global nav, server list over the monitor, game ----
 function setNav() {
   const inGame = !!session && start.classList.contains("gone"); document.body.classList.toggle("ingame", inGame); if (session) document.body.dataset.client = session.client;
+  if (!inGame) $("badgetxt").textContent = "XPILOT";
   $("now").hidden = $("leave").hidden = !session;
   if (session) $("now").innerHTML = `<b>${esc(session.label)}</b> <span>· ${esc(SHORT[session.client])}</span>`;
   inGame ? $("tab").removeAttribute("aria-current") : $("tab").setAttribute("aria-current", "page");
   inGame ? $("now").setAttribute("aria-current", "page") : $("now").removeAttribute("aria-current");
 }
-function showList(msg, isErr) { if (joining && !session) { joining = ""; render(); } document.documentElement.classList.remove("autostart","joining"); start.classList.remove("gone"); setNav(); if (msg !== undefined) say(msg, isErr); loadServers(); }
+function showList(msg, isErr) { if (joining && !session) { joining = ""; render(); } document.documentElement.classList.remove("autostart","joining"); start.classList.remove("gone"); $("badgetxt").textContent = "XPILOT"; setNav(); if (msg !== undefined) say(msg, isErr); loadServers(); }
 function showGame() { if (!session) return; if (joining) { joining = ""; render(); } document.documentElement.classList.remove("autostart","joining"); start.classList.add("gone"); setNav(); c.focus(); }
 $("tab").addEventListener("click", () => showList());
 $("now").addEventListener("click", showGame);
