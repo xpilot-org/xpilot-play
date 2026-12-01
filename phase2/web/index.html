@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Play XPilot in your browser</title>
+<script>if(/[?&](server|autostart)=/.test(location.search))document.documentElement.classList.add("autostart");</script>
 <meta name="description" content="The classic XPilot 4.5.5, XPilot NG and BloodsPilot clients, built from source for a small Linux that runs in your browser. Join a live server with one click.">
 <meta property="og:title" content="Play XPilot in your browser"><meta property="og:description" content="The XPilot clients, built from source, running in a small Linux in the page. One-click join to the live servers."><meta property="og:url" content="https://play.xpilot.org/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Cpath d='M8 1 14 15 8 11 2 15Z' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E">
@@ -74,10 +75,15 @@ body:not(.ingame) #legend,body.ingame #below{visibility:hidden}
 .tabs button:hover{color:#eef2f8}
 .tabs button.on{color:#eef2f8}
 .tabs button.on:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:1px;background:#67d4ff}
-#bar{position:static;height:auto;pointer-events:auto;z-index:3;margin:12px 0 0;font:13px/1.4 'Lucida Grande',Verdana,Helvetica,sans-serif}
-#bar p,#bar div{position:static;transform:none;width:auto;box-sizing:border-box;margin:0 0 8px;padding:.45em .8em;background:#0c1119;border:1px solid #2a3242;border-radius:6px;text-align:left;box-shadow:none}
-#status{color:#cfe8d8}#status.err{color:#ffb4b4;border-color:#5a2a2a;background:#1a1010}
+html.autostart #start{display:none!important}
+#bar{position:absolute;inset:var(--sp);display:none;align-items:center;justify-content:center;z-index:3;pointer-events:none;font:14px/1.45 'Lucida Grande',Verdana,Helvetica,sans-serif}
+html.autostart #bar,#start.gone ~ #bar{display:flex}
+#bar p,#bar div{position:static;transform:none;width:auto;max-width:28em;box-sizing:border-box;margin:0;padding:.55em .9em;background:#0c1119ee;border:1px solid #2a3242;border-radius:8px;text-align:center;box-shadow:0 8px 24px #0008;pointer-events:auto}
+#status{color:#eef2f8}#status.err{color:#ffb4b4;border-color:#5a2a2a;background:#1a1010}
+html.autostart #status{display:block!important}
+html.autostart #status:empty::before{content:"Joining…"}
 #warn{color:#ffd58a;border-color:#5a4a22;background:#16130a}
+#start #listnote.err{color:#ffb4b4}
 #list{max-width:none;margin:0;font-variant-numeric:tabular-nums}
 .grp{margin:8px 0 0;background:transparent;border-radius:0;padding:0}
 .grp>.gh{display:flex;align-items:baseline;gap:.7em;padding:12px 0 6px;margin:0;background:none;color:#8e99ad;border:0;border-radius:0;text-decoration:none;cursor:pointer;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase}
@@ -122,8 +128,8 @@ body:not(.ingame) #legend,body.ingame #below{visibility:hidden}
 </div>
 <p id="listnote">Loading the server list…</p>
 <div id="list" hidden></div>
-<div id="bar"><div id="status" aria-live="polite" hidden></div><p id="warn" hidden></p></div>
-</div></div></div>
+</div></div>
+<div id="bar"><div id="status" aria-live="polite" hidden></div><p id="warn" hidden></p></div></div>
 <div id="badge"><span id="badgetxt">XPILOT</span><span id="led" title="power"></span></div></div>
 <div id="below"><p>Classic 4.5.5, NG and BloodsPilot, built from source and running in a tiny Linux in your browser · <span title="Tested in desktop Chrome">desktop + keyboard</span> · <span title="About 14 MB with the classic client; the NG client adds about 2 MB, BloodsPilot about 1.4 MB">~14 MB</span></p>
 <p><span class="lbl">credits</span><a href="https://github.com/xpilot-org/xpilot" title="XPilot by Bjørn Stabell, Ken Ronny Schouten, Bert Gijsbers and Dick Balaska">XPilot</a> · <a href="https://github.com/ksoderbl/xpilot-ng" title="XPilot NG by Uoti Urpala, Juha Lindström, Kristian Söderblom and Erik Andersson">XPilot NG</a> · <a href="https://github.com/ksoderbl/bloodspilot-clients" title="BloodsPilot by Peter Majorin, Kristian Söderblom and Piotr Kamisiński">BloodsPilot</a> · <a href="https://github.com/xpilot-org/xpilot-meta#credits" title="Server reachability probing follows Piotr Kamisiński's meta server">meta probing</a> · <a href="https://github.com/pithings/unkernel" title="unkernel, Linux in WebAssembly, by Pooya Parsa">unkernel</a> · <a href="https://github.com/MercuryWorkshop/wisp-js" title="wisp-js by Mercury Workshop carries the game traffic">wisp-js</a> · <a href="https://www.debian.org/" title="Xorg and libraries from Debian">Debian</a></p></div></div>
@@ -142,6 +148,8 @@ body:not(.ingame) #legend,body.ingame #below{visibility:hidden}
 // Query: ?server=<host[:port]> (join directly), ?client=auto|classic|ng|bp, ?name=<nick>, ?autostart=1, ?wisp=<url>, ?log=1.
 import { createKernel, wispBackend, openHttpDisk, domCodeToLinux, checkSupport } from "/unkernel/web.mjs";
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+const AUTOJOIN = q.has("server") || q.has("autostart");
+if (AUTOJOIN) { document.documentElement.classList.add("autostart"); $("start").classList.add("gone"); }
 const cleanServer = s => (s || "").replace(/[^A-Za-z0-9.:-]/g, "").slice(0, 80);
 const clean = s => (s || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 14);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -271,20 +279,22 @@ async function measureRelay() {
 }
 async function loadServers() {
   clearTimeout(timer); timer = setTimeout(loadServers, 30000);
-  if (start.classList.contains("gone")) return;
+  const show = !start.classList.contains("gone") && !document.documentElement.classList.contains("autostart");
   try {
-    measureRelay();
+    if (show) measureRelay();
     const r = await fetch("/servers.json", { cache: "no-cache" }); if (!r.ok) throw new Error(r.status);
     const { servers: all = [] } = await r.json();
     const servers = all.filter(s => s.reachable !== false), hidden = all.length - servers.length;
     const rank = s => (s.compatible !== false ? 1e7 : 0) + (OWN.test(s.host) || OWN.test(s.join || "") || BETA.test(`${s.map} ${s.host} ${s.version}`) ? 1e6 : 0) + s.users * 1000 + s.bases;
     for (const s of [...servers].sort((a, b) => rank(b) - rank(a))) if (!order.has(keyOf(s))) order.set(keyOf(s), order.size);
     known = servers.sort((a, b) => order.get(keyOf(a)) - order.get(keyOf(b)));
+    if (!show) return;
     render();
     $("list").hidden = false;
     $("listnote").hidden = !!servers.length;
     $("listnote").textContent = "No reachable servers right now. Try again in a minute.";
   } catch (e) {
+    if (!show) return;
     if (!known.length) { $("list").hidden = true; $("listnote").hidden = false; }
     $("listnote").textContent = "The server list is unavailable right now. Try again in a minute.";
   }
@@ -316,7 +326,7 @@ function setNav() {
   inGame ? $("tab").removeAttribute("aria-current") : $("tab").setAttribute("aria-current", "page");
   inGame ? $("now").setAttribute("aria-current", "page") : $("now").removeAttribute("aria-current");
 }
-function showList(msg, isErr) { if (joining && !session) { joining = ""; render(); } start.classList.remove("gone"); setNav(); if (msg !== undefined) say(msg, isErr); loadServers(); }
+function showList(msg, isErr) { if (joining && !session) { joining = ""; render(); } document.documentElement.classList.remove("autostart"); start.classList.remove("gone"); setNav(); if (msg !== undefined) say(msg, isErr); loadServers(); }
 function showGame() { if (!session) return; if (joining) { joining = ""; render(); } start.classList.add("gone"); setNav(); c.focus(); }
 $("tab").addEventListener("click", () => showList());
 $("now").addEventListener("click", showGame);
@@ -424,9 +434,9 @@ c.addEventListener("mousedown", e => { c.focus(); vm.evdev.moveTo(...pos(e)); vm
 c.addEventListener("mouseup", e => vm.evdev.tabletButton(272 + e.button, false));
 c.addEventListener("contextmenu", e => e.preventDefault());
 if (pending) launch(...pending);
-else if (q.has("server") || q.has("autostart")) {
-  await listReady;   // ?server= without &client= uses Auto (NG client for NG/TNG servers)
-  const target = cleanServer(q.get("server")), v = q.get("client");
+else if (AUTOJOIN) {
+  const target = cleanServer(q.get("server"));
+  if (target && !OVR) await listReady;   // ?server= without &client= uses Auto (NG client for NG/TNG servers)
   const client = OVR || (target ? autoFor(find(target)?.version) : "classic");
   history.replaceState(null, "", location.pathname);   // so Back from the game lands on the list
   launch(target, client);
