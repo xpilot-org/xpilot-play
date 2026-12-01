@@ -14,6 +14,17 @@
 	@stream path /stream /stream/*
 	redir @stream / 302
 
+	# native web client (xpilot-org/xpilot-webapp): static files + WS→UDP gateway
+	@nativebare path /native
+	redir @nativebare /native/ 308
+	handle /native-ws {
+		reverse_proxy native-gw:8095
+	}
+	handle_path /native/* {
+		encode zstd gzip
+		reverse_proxy native-gw:8095
+	}
+
 	# live server list for the start screen (the gateway's cached meta list, refreshed every REFRESH_SECS)
 	handle /servers.json {
 		reverse_proxy gateway:8090
