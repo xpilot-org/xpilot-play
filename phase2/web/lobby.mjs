@@ -17,11 +17,14 @@ export function transportsFor(idx, s) {
   for (const h of [s.host, s.join, s.ip]) { const t = h && idx.get(`${String(h).toLowerCase()}:${s.port}`); if (t) return t; }
   return null;
 }
-export const transportFlags = t => ({ wt: !!(t && t.webtransport), ws: !!(t && t.websocket) });
+// XPilot Infinity's own WebSocket (xpilot-infinity-v1 on /xpilot): `infinity`, or a `websocket` URL ending in /xpilot
+export const isInfinityWs = u => typeof u === "string" && /^wss?:\/\/[^/?#]+\/xpilot\/?(?:[?#]|$)/i.test(u);
+export const transportFlags = t => ({ wt: !!(t && t.webtransport), ws: !!(t && (t.websocket || t.infinity)),
+  iws: !!(t && (t.infinity || isInfinityWs(t.websocket) || t.protocol === "xpilot-infinity-v1")) });
 export function transportTag(t) { const f = transportFlags(t); return (f.wt ? "+wt" : "") + (f.ws ? "+ws" : ""); }
 export function transportTip(t) {
   const f = transportFlags(t), a = [];
-  if (f.wt) a.push("direct WebTransport (+wt)"); if (f.ws) a.push("direct WebSocket (+ws)");
+  if (f.wt) a.push("direct WebTransport (+wt)"); if (f.ws) a.push(f.iws ? "direct XPilot Infinity WebSocket (+ws)" : "direct WebSocket (+ws)");
   return a.length ? `This server advertises ${a.join(" and ")}: XPilot Web can connect straight to it, without the play.xpilot.org relay.` : "";
 }
 // everything we know about a server: its servers.json entry plus the transports meta2 advertises for it
@@ -53,7 +56,8 @@ export function place(a, w, h, vw, vh, m = 8, gap = 6) {
 // ---- Direct connect: whatever a player typed or pasted -> a /join link ----
 // `host`, `host:port`, `[v6]`, `[v6]:port` (port defaults to 15345) or a pasted https:// / wss:// / wt:// URL of a server's xpilot-edge
 // (host and the URL's port, default 4433, locate the edge; `?port=` in it is the game port). Whitespace and other schemes are dropped.
-// Returns { host, port, edge?: { port } } or null. The link goes to XPilot Web with direct=1: listed servers use their published
+// A pasted ws:// or wss:// URL whose path is /xpilot is an XPilot Infinity WebSocket listener (port default 15347, ws:// on 80, wss:// on 443).
+// Returns { host, port, edge?: { port }, infinity?: { scheme } } or null. The link goes to XPilot Web with direct=1: listed servers use their published
 // transports, unlisted ones only their own xpilot-edge, never this site's UDP relay.
 export const GAME_PORT = 15345, EDGE_PORT = 4433;
 const port16 = s => { const n = /^\d{1,5}$/.test(s || "") ? +s : NaN; return n >= 1 && n <= 65535 ? n : undefined; };
@@ -61,6 +65,7 @@ const v6ok = h => (/^[0-9A-Fa-f:]+$/.test(h) || /^[0-9A-Fa-f:]+(\.\d{1,3}){3}$/.
 export function parseDirect(input) {
   let s = String(input ?? "").replace(/\s+/g, "");
   const sm = /^([A-Za-z][A-Za-z0-9+.-]*):\/\//.exec(s), scheme = sm ? sm[1].toLowerCase() : "";
+  const iws = (scheme === "ws" || scheme === "wss") && /^[^/?#]*\/xpilot\/?(?:[?#]|$)/i.test(s.slice(sm[0].length));
   if (sm) s = s.slice(sm[0].length);
   const query = new URLSearchParams((/\?([^#]*)/.exec(s) || [])[1] || "");
   s = s.replace(/[/?#].*$/, "").replace(/^[^@]*@/, "");
@@ -81,9 +86,11 @@ export function parseDirect(input) {
   }
   const p = rest === "" ? undefined : port16(rest);
   if (rest !== "" && p === undefined) return null;
+  if (iws) return { host, port: p ?? 15347, infinity: { scheme } };
   if (/^(https|wss|wt)$/.test(scheme)) return { host, port: port16(query.get("port")) ?? GAME_PORT, edge: { port: p ?? EDGE_PORT } };
   return { host, port: p ?? GAME_PORT };
 }
 export function directHref(t) {
-  return `/join?host=${encodeURIComponent(t.host)}&port=${t.port}&direct=1` + (t.edge ? `&edge=${encodeURIComponent(`${t.host.includes(":") ? `[${t.host}]` : t.host}:${t.edge.port}`)}` : "");
+  return `/join?host=${encodeURIComponent(t.host)}&port=${t.port}&direct=1` + (t.edge ? `&edge=${encodeURIComponent(`${t.host.includes(":") ? `[${t.host}]` : t.host}:${t.edge.port}`)}` : "")
+    + (t.infinity ? `&proto=infinity&scheme=${t.infinity.scheme}` : "");
 }

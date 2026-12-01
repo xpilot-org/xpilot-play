@@ -58,4 +58,16 @@ for (const bad of ["", "  ", "host:", "host:0", "host:65536", "host:abc", "-x.or
 assert.equal(directHref(pd("Srv.Example:15346")), "/join?host=srv.example&port=15346&direct=1");
 assert.equal(directHref(pd("https://e.example:8443?port=15346")), "/join?host=e.example&port=15346&direct=1&edge=e.example%3A8443");
 assert.equal(directHref(pd("wss://[::1]")), "/join?host=%3A%3A1&port=15345&direct=1&edge=%5B%3A%3A1%5D%3A4433");
+// XPilot Infinity WebSocket listeners: a pasted ws(s)://…/xpilot
+assert.deepEqual(pd("wss://xp.example/xpilot"), { host: "xp.example", port: 15347, infinity: { scheme: "wss" } });
+assert.deepEqual(pd("ws://88.90.223.79:15347/xpilot/"), { host: "88.90.223.79", port: 15347, infinity: { scheme: "ws" } });
+assert.deepEqual(pd("wss://[2001:db8::1]:443/xpilot"), { host: "2001:db8::1", port: 443, infinity: { scheme: "wss" } });
+assert.deepEqual(pd("wss://e.example:4433/udp"), { host: "e.example", port: 15345, edge: { port: 4433 } });   // an edge stays an edge
+assert.equal(directHref(pd("wss://xp.example:8443/xpilot")), "/join?host=xp.example&port=8443&direct=1&proto=infinity&scheme=wss");
+assert.equal(directHref(pd("ws://127.0.0.1:15347/xpilot")), "/join?host=127.0.0.1&port=15347&direct=1&proto=infinity&scheme=ws");
+import { transportFlags } from "../web/lobby.mjs";
+assert.deepEqual(transportFlags({ websocket: "wss://h:15347/xpilot" }), { wt: false, ws: true, iws: true });
+assert.deepEqual(transportFlags({ websocket: "wss://h:4433/udp" }), { wt: false, ws: true, iws: false });
+assert.equal(transportTag({ infinity: "wss://h:15347/xpilot" }), "+ws");
+assert.match(transportTip({ infinity: "wss://h:15347/xpilot" }), /XPilot Infinity WebSocket/);
 console.log("lobby direct-connect parsing ok");
