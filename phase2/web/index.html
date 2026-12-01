@@ -52,7 +52,7 @@ body:not(.ingame) #legend,body.ingame #below{visibility:hidden}
 #log{position:fixed;bottom:0;left:0;right:0;max-height:30%;overflow:auto;background:#000c;white-space:pre-wrap;padding:4px;display:none;z-index:7}
 #log.show{display:block}
 /* the server list: in the monitor, styled like the www.xpilot.org /play/ table */
-#start{position:absolute;inset:var(--sp);border-radius:var(--rad);overflow:auto;scrollbar-gutter:stable both-edges;z-index:1;container-type:size;scrollbar-width:thin;scrollbar-color:#2a3242 #050607;
+#start{position:absolute;inset:var(--sp);border-radius:var(--rad);overflow:auto;scrollbar-gutter:stable both-edges;z-index:1;container-type:inline-size;scrollbar-width:thin;scrollbar-color:#2a3242 #050607;
   background:#050607;color:#cbd5e1;font:13.5px/1.4 'Lucida Grande',Verdana,Helvetica,sans-serif}
 #start.gone{display:none}
 #card{box-sizing:border-box;min-height:100%;padding:1.2cqh 2.2cqw 1.8cqh}
@@ -106,14 +106,26 @@ body.ingame #bar{display:none!important}
 .menu{position:absolute;right:0;top:calc(100% + .25em);z-index:5;min-width:13em;display:flex;flex-direction:column;padding:.25em;background:#0b0d12;border:1px solid #2a3242;border-radius:8px;box-shadow:0 .4em 1.2em #000d}
 .menu .mi{all:unset;padding:.4em .8em;color:#eef2f8;cursor:pointer;white-space:nowrap;border-radius:5px}.menu .mi small{color:#8e99ad;margin-left:.4em}
 .menu .mi:hover,.menu .mi:focus-visible{background:#67d4ff;color:#04121a}.menu .mi:hover small,.menu .mi:focus-visible small{color:#04121a}
-.grp.ext .btn{width:78px}
+.grp.ext .btn{width:auto;min-width:78px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none}
 .row.off{color:#8e99ad;opacity:.7}.row.off .map{color:#a3afc2}
 .tag{display:inline-block;font-size:.75em;line-height:1.3;padding:0 .35em;margin-left:.5em;border:1px solid #ffb21e;color:#ffb21e;vertical-align:.1em;font-weight:normal;cursor:help}
 .grp .empty{padding:.4em 0 .6em;color:#8e99ad;font-size:13px}
-.grp.ext .row{grid-template-columns:minmax(0,1fr) 7.4em;height:auto;min-height:0}.grp.ext .a{color:#a3afc2;font-size:13.5px;line-height:1.45;text-wrap:pretty}.grp.ext .row:hover{background:#0c1119}
+.grp.ext .row{grid-template-columns:minmax(0,1fr) auto;height:auto;min-height:0;align-items:center}.grp.ext .a{color:#a3afc2;font-size:13.5px;line-height:1.45;text-wrap:pretty}.grp.ext .row:hover{background:#0c1119}
 #listnote{color:#a3afc2;margin:8px 0 0;max-width:none;font-size:13px}
 #listnote.err{color:#ffb4b4}
 @container (max-width:560px){#card{padding:10px 10px 16px}.row{grid-template-columns:minmax(0,1fr) 4.4em 9.5em 7.4em;padding:7px 2px}.row .ver{display:none}.row .why{grid-column:2/span 2}}
+
+/* Lobby list: size the CRT to the server list, center it, keep viewport margins.
+   body.ingame / html.joining / html.autostart keep the 4:3 game-canvas layout. */
+body:not(.ingame){--lobby-pad-y:clamp(20px,3vh,40px);--lobby-pad-x:clamp(16px,3vw,40px)}
+body:not(.ingame) #stage{padding:calc(var(--nav) + var(--lobby-pad-y)) var(--lobby-pad-x) var(--lobby-pad-y);align-items:center;justify-content:center;overflow:auto}
+body:not(.ingame) #side{display:none}
+html:not(.joining):not(.autostart) body:not(.ingame) #col{flex:0 1 auto;width:100%;max-width:100%;height:auto;max-height:calc(100dvh - var(--nav) - 2 * var(--lobby-pad-y));min-height:0}
+html:not(.joining):not(.autostart) body:not(.ingame) #bezel{flex:0 1 auto;height:auto;width:100%;min-height:0;max-height:calc(100dvh - var(--nav) - var(--below) - 2 * var(--lobby-pad-y))}
+html:not(.joining):not(.autostart) body:not(.ingame) #screen{flex:1 1 auto;height:auto;min-height:0;max-height:100%;align-items:stretch;justify-content:flex-start;flex-direction:column}
+html:not(.joining):not(.autostart) body:not(.ingame) #c{position:absolute;width:0!important;height:0!important;max-width:0;max-height:0;overflow:hidden;opacity:0;pointer-events:none}
+html:not(.joining):not(.autostart) body:not(.ingame) #start{position:relative;inset:auto;flex:0 1 auto;height:auto;width:100%;min-height:0;max-height:100%;overflow:auto}
+html:not(.joining):not(.autostart) body:not(.ingame) #card{min-height:0}
 </style></head>
 <body>
 <nav id="nav" aria-label="XPilot"><a class="back" href="https://www.xpilot.org/" title="Back to xpilot.org">← xpilot.org</a><button id="tab" aria-current="page">Servers</button>
