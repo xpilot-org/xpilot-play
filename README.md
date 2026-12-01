@@ -1,13 +1,49 @@
-# xpilot-play: classic XPilot 4.5.5 in the browser
+# xpilot-play
 
-Play the XPilot X11 clients (classic 4.5.5, plus XPilot NG and BloodsPilot) from a web page, built from source
-(with the xpilot-org build patches) for Linux-in-wasm, against the servers on the meta list. Two ways, both working end to end (tested 2026-11-29):
+**Live: [play.xpilot.org](https://play.xpilot.org)** — the XPilot web lobby: pick a server from the live list, or type any `host[:port]`, and play in your browser tab.
+
+`xpilot-play` is the site host behind play.xpilot.org and the code name for the 2026 "modern XPilot" effort. It ties together the lobby, the native browser client, and a fallback that runs the original Linux clients inside the browser.
+
+> **How is this possible?** See [www.xpilot.org/modern/](https://www.xpilot.org/modern/) for the old vs. new architecture, what was wrong, and how it is fixed.
+
+| Repo | Role |
+|---|---|
+| [xpilot-web](https://github.com/xpilot-org/xpilot-web) | **XPilot Web**: native TypeScript/Canvas client, the default *Join* (served at `play.xpilot.org/join`) |
+| [xpilot-edge](https://github.com/xpilot-org/xpilot-edge) | WebTransport/QUIC + WebSocket edge gateway and HTTPS meta sidecar for unmodified XPilot servers |
+| [xpilot-meta](https://github.com/xpilot-org/xpilot-meta) | Open-source HTTPS meta server (`meta2.xpilot.org`), protocol spec and server/client patches |
+| [xpilot-classic](https://github.com/xpilot-org/xpilot-classic) | Classic XPilot 4.5.5 source |
+| [xpilot.org](https://github.com/xpilot-org/xpilot.org) | The www.xpilot.org website |
+
+## What play.xpilot.org does
+
+- **Live server lobby.** The list comes from the classic meta server (UDP/TCP via the gateway); the HTTPS meta at [`meta2.xpilot.org/v1/servers.json`](https://meta2.xpilot.org/v1/servers.json) adds per-server transports (`+wt` / `+ws` tags) and the ⓘ JSON card. Unreachable servers are collapsed; the list degrades gracefully if meta2 is down.
+- **XPilot Web 0.5 (native client) is the default *Join*** for Classic 4.x, NG 4.7 and TNG 5.x servers. It runs as TypeScript/Canvas2D at 60 fps with no VM and loads instantly. Source: [xpilot-web](https://github.com/xpilot-org/xpilot-web).
+- **Servers it talks to:** Classic 4.5.5, XPilot NG, TNG, [XPilot Infinity](https://github.com/kekyo/xpilot-infinity) (NG family; WebSocket `wss://host:15347/xpilot`), and BloodsPilot-compatible servers.
+- **Direct Connect.** Type `host[:port]` (default 15345) or paste an `xpilot-edge` / Infinity URL to join an unlisted server straight from the browser (`/join?direct=1`).
+- **Transports.** WebTransport (QUIC) and WebSocket straight to the server via [xpilot-edge](https://github.com/xpilot-org/xpilot-edge) (or Infinity's built-in WebSocket); a **UDP relay** (Wisp over WSS at `wisp.xpilot.org`, allowlisted to meta-listed hosts) for servers that have no browser transport.
+- **Linux/WASM fallback (unkernel).** For anything XPilot Web doesn't cover, the *Join* menu offers the original clients (Classic 4.5.5, NG, BloodsPilot) built from source and run inside a Linux kernel compiled to WebAssembly ([unkernel](https://github.com/pithings/unkernel)), with game UDP carried over the Wisp relay. Needs a JSPI browser (Chrome/Edge 137+, Firefox 153+, Safari 27+).
+- **Shared preferences.** Pilot name and prefs are shared with XPilot Web through a `.xpilot.org` cookie.
+
+## Architecture in one picture
+
+```
+ browser tab ── lobby (this repo: phase2/web) ── meta2 HTTPS list + classic meta list
+     │
+     ├─ XPilot Web (xpilot-web) ──WebTransport / WSS──► xpilot-edge ──UDP──► xpilots (Classic / NG / TNG)
+     │                           └─────────WSS────────► XPilot Infinity
+     └─ Linux/WASM client (unkernel) ──UDP over Wisp/WSS──► gateway (allowlist) ──UDP──► any listed server
+```
+
+## The Linux-in-browser clients
+
+Both ways of running the *original* X11 clients (Classic 4.5.5, plus XPilot NG and BloodsPilot) were built from source
+(with the xpilot-org build patches); the unkernel one is what ships in the lobby today.
 
 | | Phase 1: stream the X11 client | Phase 2: run the client in the browser (unkernel) |
 |---|---|---|
 | How | Per-player container: Xvfb → `xpilot` → x11vnc → websockify/noVNC | Linux 7.x kernel compiled to wasm (unkernel), Debian guest, Xorg fbdev+evdev, aarch64 `xpilot` |
 | Game traffic | UDP from the container (server side) | UDP from inside the browser over a **Wisp** WebSocket gateway (Wisp v2 has UDP streams; unkernel 0.3 `wispBackend` uses them) |
-| Status | Works, incl. session broker (one container per player) | **Works** in headless Chrome: boots, joins server over UDP, keyboard + mouse, meta list |
+| Status | Retired from production 2026-11-30 (code kept in `phase1/`); works, incl. session broker (one container per player) | **Live** (the Linux-client fallback in the lobby): boots, joins server over UDP, keyboard + mouse, meta list |
 | Key→pixel (box-local) | 19–40 ms (median ≈ 29) + WAN RTT | 6–38 ms (median ≈ 17); game input still goes client→server over WAN |
 | Server cost / player | ≈ 25–36 % of a vCPU, 55–80 MiB RAM, 0.03–0.9 Mbit/s | ≈ nothing: Wisp relay ~1.5–3 KiB/s per player |
 | Client cost | any browser | JSPI browser (Chrome/Edge 137+, Firefox 153+, Safari 27+); ~50 % of a core; **first load 13.1 MiB over the wire** (22 MiB raw), ready ≈ 1.6 s after the files arrive |
@@ -100,23 +136,21 @@ Phase 2 moves that cost to the player's browser; the server side is one Wisp gat
 - Known nits: the player shows as "name (root)" (the guest runs xpilot as root inside the chroot); no sound yet;
   a transient `Failed to fetch` for one Range read was seen once right after a Caddy restart (the read is retried).
 
-## Alternative: native Emscripten/WASM port (for comparison)
+## Historical note: an Emscripten/WASM port (not pursued)
 Client = 34k lines C, Xlib used in 23 files (114 distinct calls, ~600 call sites: drawing, fonts, pixmaps, widgets,
 welcome screen). Port = replace Xlib with SDL2/canvas (or an Xlib shim), and still replace UDP (Emscripten has no UDP)
 with a WebSocket/WebTransport transport to the same kind of gateway. Estimate 4–8 weeks for a faithful client,
-much smaller download (~1–2 MB) and lower CPU; but it's a fork to maintain. (xpilot-ng has an SDL/OpenGL client
-that could be a head start, at the cost of NG protocol/feature differences.) unkernel gets the existing classic
-client running now, without a port; the port is the long-term polish option.
+much smaller download (~1–2 MB) and lower CPU; but it's a fork to maintain. unkernel got the existing client running without a port, and XPilot Web (a TypeScript re-implementation of the protocol) covers the 'small and fast' goal instead.
 
-## Recommended path
-1. Phase 2 is the default "Play" for JSPI browsers (slim image and gateway allowlist are done).
-2. Phase 1 at `/stream/` as the fallback for older browsers/phones, with a small seat cap.
-3. Consider the native port only if phase 2's download/CPU proves to be a problem.
+## Status of the options
+1. **XPilot Web** (native TypeScript client, [xpilot-web](https://github.com/xpilot-org/xpilot-web)) is the default and replaced the idea of a full Emscripten port.
+2. **Phase 2 (unkernel)** stays as the fallback for the original Linux clients.
+3. **Phase 1 (streamed)** was retired on 2026-11-30; the code and the `stream` compose profile are kept.
 
 ## Deploying
 See `deploy/README.md`: Caddy (TLS for `play.xpilot.org` + `wisp.xpilot.org`), the phase-2 gateway, and the phase-1
 broker capped at 2 seats on the current 1 vCPU / 1 GB droplet next to the meta and game servers.
-**Live:** https://play.xpilot.org (in the browser). The streamed phase-1 fallback was retired on 2026-11-30 (code kept in `phase1/`, see deploy/README.md).
+**Live:** https://play.xpilot.org. Droplet stack and DNS live in the private `xpilot-infra` repo. The streamed phase-1 fallback was retired on 2026-11-30 (code kept in `phase1/`, see deploy/README.md).
 
 ## Licence
 GPL-2.0-only, like XPilot ([LICENSE](LICENSE)); third-party notices in [THIRD-PARTY.md](THIRD-PARTY.md).
