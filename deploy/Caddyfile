@@ -3,8 +3,6 @@
 
 {$PLAY_HOST} {
 	header {
-		Cross-Origin-Opener-Policy same-origin
-		Cross-Origin-Embedder-Policy require-corp
 		Referrer-Policy no-referrer
 		X-Content-Type-Options nosniff
 		-Server
@@ -15,17 +13,16 @@
 	redir @stream / 302
 
 	# native web client (xpilot-org/xpilot-webapp): static files + WS→UDP gateway
+	# COEP is intentionally not applied here — XPilot Web does not need SharedArrayBuffer
+	# (unlike the unkernel client at /) and must be able to fetch the HTTPS meta API and
+	# open WebTransport to xpilot-edge.
 	@nativebare path /native
 	redir @nativebare /native/ 308
-	# XPilot Web does not need SharedArrayBuffer (unlike the unkernel client at /).
-	# Dropping COEP here lets it fetch the HTTPS meta API and open WebTransport to xpilot-edge.
 	handle /native-ws {
-		header -Cross-Origin-Embedder-Policy
 		reverse_proxy native-gw:8095
 	}
 	handle_path /native/* {
 		encode zstd gzip
-		header -Cross-Origin-Embedder-Policy
 		reverse_proxy native-gw:8095
 	}
 
@@ -36,6 +33,8 @@
 
 	# phase 2: Linux-in-wasm client; files from ./stage-site.sh
 	handle {
+		header Cross-Origin-Opener-Policy same-origin
+		header Cross-Origin-Embedder-Policy require-corp
 		encode zstd gzip
 		root * /srv/play
 		@immutable path /unkernel/* /*.erofs
