@@ -139,8 +139,8 @@ html:not(.joining):not(.autostart) body:not(.ingame) #card{min-height:0}
 <form id="f"><span class="field"><label for="name">Pilot</label><input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="your pilot name"></span></form></div>
 <div class="tabs" id="tabs" role="tablist">
 <button type="button" class="on" data-f="all" role="tab" aria-selected="true">All</button>
-<button type="button" data-f="classic" role="tab" aria-selected="false">Classic</button>
 <button type="button" data-f="ng" role="tab" aria-selected="false">NG/TNG</button>
+<button type="button" data-f="classic" role="tab" aria-selected="false">Classic</button>
 <button type="button" data-f="io" role="tab" aria-selected="false">xpilot.io</button>
 </div>
 <p id="listnote">Loading the server list…</p>
@@ -205,7 +205,7 @@ const CLIENTS = { classic: "classic 4.5.5", ng: "XPilot NG", bp: "BloodsPilot" }
 let joining = "", booted = false, pending = null, timer = 0, known = [], session = null, running = false, leaving = false, drawn = false, busy = false, runId = 0, script = "";
 const OVR = q.get("client") in CLIENTS ? q.get("client") : null;   // ?client= override for direct links; the list joins with each family's client
 const family = v => NG.test(v || "") ? "ng" : "classic";        // BloodsPilot is a client only (no servers of its own): it lives in Join ▾, not here
-const FAMILIES = [["classic", "Classic", "4.5.x"], ["ng", "NG / TNG", "4.7.x · 5.x"]];
+const FAMILIES = [["ng", "NG/TNG", "4.7.x · 5.x"], ["classic", "Classic", "4.5.x"]];
 const ABOUT = { classic: "classic", ng: "ng", io: "xpilot-io" };   // anchors in www.xpilot.org/gameplay/ (Server Families)
 const about = (f, name) => `href="https://www.xpilot.org/gameplay/#${ABOUT[f]}" target="_blank" rel="noopener" title="What are ${name} servers? (www.xpilot.org)"`;
 // Which clients can join which servers, first = default. Based on real joins through play.xpilot.org
