@@ -203,6 +203,7 @@ const COMPAT = [
   [/^4\.7.*ng$/i, ["ng", "classic", "bp"]],
   [/^5\..*tng$/i, ["ng", "classic", "bp"]],
 ];
+const NATIVE = /^4\.[0-5]/;   // classic-protocol servers also get "Native web" (/native/, xpilot-org/xpilot-webapp) in the Join ▾ menu
 const clientsFor = v => COMPAT.find(([re]) => re.test(v || ""))?.[1] || [family(v)];
 const autoFor = version => clientsFor(version)[0];
 const clientFor = version => autoFor(version);
@@ -214,7 +215,7 @@ function row(s) {   // fixed two-line row: name / host · version · players (so
   const who = s.players.join(", "), eff = s.rtt != null && relayRtt != null ? s.rtt + relayRtt : null;
   const ping = eff != null ? `${eff} ms` : "–", pingTip = eff != null ? `Estimated round trip for you: ~${relayRtt} ms browser↔relay + ${s.rtt} ms relay↔server (your game traffic goes through our relay)` : "Measuring your round trip to the relay…";
   const menu = cls.length > 1 && !busy ? `<button class="btn tog" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Other clients for ${esc(s.map)}" title="Join with another client">▾</button>
-    <div class="menu" role="menu" hidden>${cls.map(c => `<button class="mi" role="menuitem" data-join="${esc(key)}" data-client="${c}">${CLIENTS[c]}${c === cl ? " <small>default</small>" : ""}</button>`).join("")}</div>` : "";
+    <div class="menu" role="menu" hidden>${cls.map(c => `<button class="mi" role="menuitem" data-join="${esc(key)}" data-client="${c}">${CLIENTS[c]}${c === cl ? " <small>default</small>" : ""}</button>`).join("")}${NATIVE.test(s.version || "") ? `<a class="mi" role="menuitem" data-native="${esc(key)}" href="/native/?server=${encodeURIComponent(key)}" title="Native 60 fps browser client (no Linux VM, loads instantly)">Native web <small>60 fps beta</small></a>` : ""}</div>` : "";
   const city = s.city ? `<div class="city">${esc(s.city)}</div>` : "";
   return `<div class="row${ok ? "" : " off"}" data-key="${esc(key)}"${ok ? "" : ` title="${esc(s.reason || "not compatible")}"`}>
     <div class="a"><div class="l1"><span class="map">${esc(s.map)}</span>${beta ? '<span class="tag">beta</span>' : ""}</div>
@@ -308,6 +309,8 @@ const closeMenus = except => { for (const m of document.querySelectorAll("#list 
   m.hidden = true; m.previousElementSibling?.setAttribute("aria-expanded", "false"); } };
 $("list").addEventListener("click", e => {
   const t = e.target.closest(".tog");
+  const nat = e.target.closest("a[data-native]");
+  if (nat) { const n = $("name").value.trim(); nat.href = `/native/?server=${encodeURIComponent(nat.dataset.native)}${n ? `&name=${encodeURIComponent(n)}` : ""}`; return; }
   if (t) { const m = t.nextElementSibling; closeMenus(m); m.hidden = !m.hidden; t.setAttribute("aria-expanded", String(!m.hidden)); if (!m.hidden && e.detail === 0) m.querySelector(".mi").focus(); return; }
   const b = e.target.closest("button[data-join]"); if (b && !b.disabled) { closeMenus(); join(b.dataset.join, b.dataset.client); }
 });
