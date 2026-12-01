@@ -139,7 +139,6 @@ html:not(.joining):not(.autostart) body:not(.ingame) #card{min-height:0}
 <button type="button" class="on" data-f="all" role="tab" aria-selected="true">All</button>
 <button type="button" data-f="classic" role="tab" aria-selected="false">Classic 4.5.5</button>
 <button type="button" data-f="ng" role="tab" aria-selected="false">NG / TNG</button>
-<button type="button" data-f="bp" role="tab" aria-selected="false">BloodsPilot</button>
 <button type="button" data-f="io" role="tab" aria-selected="false">xpilot.io</button>
 </div>
 <p id="listnote">Loading the server list…</p>
@@ -203,10 +202,9 @@ const BETA = /\b(beta|test|testing|dev)\b/i, NG = /ng$/i;       // NG: XPilot NG
 const CLIENTS = { classic: "classic 4.5.5", ng: "XPilot NG", bp: "BloodsPilot" }, SHORT = { classic: "classic 4.5.5", ng: "NG client", bp: "BloodsPilot" };
 let joining = "", booted = false, pending = null, timer = 0, known = [], session = null, running = false, leaving = false, drawn = false, busy = false, runId = 0, script = "";
 const OVR = q.get("client") in CLIENTS ? q.get("client") : null;   // ?client= override for direct links; the list joins with each family's client
-const BP = /bp|blood/i;                                          // no BloodsPilot server software is known; kept in case one appears
-const family = v => BP.test(v || "") ? "bp" : NG.test(v || "") ? "ng" : "classic";
-const FAMILIES = [["classic", "Classic", "4.5.x"], ["ng", "NG / TNG", "4.7.x · 5.x"], ["bp", "BloodsPilot", ""]];
-const ABOUT = { classic: "classic", ng: "ng", bp: "bloodspilot", io: "xpilot-io" };   // anchors in www.xpilot.org/gameplay/ (Server Families)
+const family = v => NG.test(v || "") ? "ng" : "classic";        // BloodsPilot is a client only (no servers of its own): it lives in Join ▾, not here
+const FAMILIES = [["classic", "Classic", "4.5.x"], ["ng", "NG / TNG", "4.7.x · 5.x"]];
+const ABOUT = { classic: "classic", ng: "ng", io: "xpilot-io" };   // anchors in www.xpilot.org/gameplay/ (Server Families)
 const about = (f, name) => `href="https://www.xpilot.org/gameplay/#${ABOUT[f]}" target="_blank" rel="noopener" title="What are ${name} servers? (www.xpilot.org)"`;
 // Which clients can join which servers, first = default. Based on real joins through play.xpilot.org
 // (classic on 4.5.4/4.5.5/4.7.3ng/5.1.0tng, NG on 4.7.3ng/5.1.0tng, BloodsPilot on 4.5.5/4.7.3ng/5.1.0tng); edit here.
@@ -247,7 +245,7 @@ function render() {
     const sec = L.querySelector(`section[data-f="${f}"]`), box = sec.querySelector(".rows");
     const list = known.filter(s => family(s.version) === f);
     sec.querySelector(".cnt").textContent = list.length === 1 ? "1 server" : `${list.length} servers`;
-    if (!list.length) { const e = f === "bp" ? "No BloodsPilot servers online." : "None answering right now.";
+    if (!list.length) { const e = "None answering right now.";
       if (box.textContent !== e) box.innerHTML = `<div class="empty">${e}</div>`; continue; }
     box.querySelector(".empty")?.remove();
     const old = new Map([...box.querySelectorAll(":scope > .row")].map(el => [el.dataset.key, el])), want = [];
@@ -272,7 +270,7 @@ function render() {
 let filter = "all";
 {
   const raw = (q.get("f") || "").toLowerCase();
-  const mapped = { classic: "classic", ng: "ng", tng: "ng", bloods: "bp", bloodspilot: "bp", bp: "bp", io: "io", all: "all" }[raw];
+  const mapped = { classic: "classic", ng: "ng", tng: "ng", bloods: "all", bloodspilot: "all", bp: "all", io: "io", all: "all" }[raw];
   if (mapped) {
     filter = mapped;
     for (const t of $("tabs").querySelectorAll("button[data-f]")) {
