@@ -25,7 +25,7 @@ export function transportTag(t) { const f = transportFlags(t); return (f.wt ? "+
 export function transportTip(t) {
   const f = transportFlags(t), a = [];
   if (f.wt) a.push("direct WebTransport (+wt)"); if (f.ws) a.push(f.iws ? "direct XPilot Infinity WebSocket (+ws)" : "direct WebSocket (+ws)");
-  return a.length ? `This server advertises ${a.join(" and ")}: XPilot Web can connect straight to it, without the play.xpilot.org relay.` : "";
+  return a.length ? `This server advertises ${a.join(" and ")}: XPilot JS can connect straight to it, without the play.xpilot.org relay.` : "";
 }
 // everything we know about a server: its servers.json entry plus the transports meta2 advertises for it
 export function mergedInfo(s, t) {
@@ -57,7 +57,7 @@ export function place(a, w, h, vw, vh, m = 8, gap = 6) {
 // `host`, `host:port`, `[v6]`, `[v6]:port` (port defaults to 15345) or a pasted https:// / wss:// / wt:// URL of a server's xpilot-edge
 // (host and the URL's port, default 4433, locate the edge; `?port=` in it is the game port). Whitespace and other schemes are dropped.
 // A pasted ws:// or wss:// URL whose path is /xpilot is an XPilot Infinity WebSocket listener (port default 15347, ws:// on 80, wss:// on 443).
-// Returns { host, port, edge?: { port }, infinity?: { scheme } } or null. The link goes to XPilot Web with direct=1: listed servers use their published
+// Returns { host, port, edge?: { port }, infinity?: { scheme } } or null. The link goes to XPilot JS with direct=1: listed servers use their published
 // transports, unlisted ones only their own xpilot-edge, never this site's UDP relay.
 export const GAME_PORT = 15345, EDGE_PORT = 4433;
 const port16 = s => { const n = /^\d{1,5}$/.test(s || "") ? +s : NaN; return n >= 1 && n <= 65535 ? n : undefined; };

@@ -23,7 +23,7 @@ await until(`!document.getElementById("list").hidden && document.querySelectorAl
 const sizes = [[1280, 900], [390, 800]];
 // toggle, form hidden by default
 assert.equal(await ev(`document.getElementById("dcform").hidden`), true); ok("form collapsed by default");
-// the infinity family: NG group, XPilot Web default, NG first in the VM fallback
+// the infinity family: NG group, XPilot JS default, NG first in the VM fallback
 const fam = JSON.parse(await ev(`(async()=>{const m=await import("/lobby.mjs");return JSON.stringify({})})()`)); void fam;
 for (const [w, h] of sizes) {
   await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 });

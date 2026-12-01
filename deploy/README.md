@@ -6,12 +6,12 @@
 `EXTRA_HOSTS` so meta.xpilot.org resolves to the droplet's own address).
 
 **Local game server on the same host:** the classic `xpilots` runs with host networking, so it answers
-containers from the Docker bridge address and they never see the reply. xpilot-infra's
+containers from the Docker bridge address and they never see the reply. the infra repo's
 `host/xpilot-play-nat.service` adds `iptables -t nat PREROUTING -s 172.16.0.0/12 -d <public IP> -p udp
 --dports 15345,15400:15415 -j REDIRECT`, which makes conntrack rewrite the reply source.
 
 **Rollback:** `cd /opt/xpilot/play/deploy && docker compose down` (the meta and game server are not
-part of this project); DNS records and the NAT unit are in xpilot-org/xpilot-infra.
+part of this project); DNS records and the NAT unit live in the (private) infrastructure repo.
 
 ## What runs
 | Service | Role | Limits |

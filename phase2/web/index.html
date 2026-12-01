@@ -186,7 +186,7 @@ html:not(.joining):not(.autostart) body:not(.ingame) #card{min-height:0}
 <div class="dc" id="dc"><button type="button" class="utog" id="dctog" aria-expanded="false" aria-controls="dcform" title="Join a server by address, even one that isn't listed">Direct connect ▾</button>
 <form id="dcform" hidden novalidate autocomplete="off"><input id="dchost" type="text" inputmode="url" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="host, host:port or wss://host:15347/xpilot" aria-label="Server address: host, host:port or [ipv6]:port" aria-describedby="dcnote">
 <button class="btn" type="submit">Connect</button>
-<p class="dcnote" id="dcnote">Port defaults to 15345. Listed servers join as usual. Unlisted ones connect straight from your browser and need <a href="https://github.com/xpilot-org/xpilot-edge" target="_blank" rel="noopener">xpilot-edge</a> (WebTransport/WebSocket) or an <a href="https://github.com/kekyo/xpilot-infinity/blob/main/doc/BROWSER.md#https-and-wss" target="_blank" rel="noopener">XPilot Infinity</a> WebSocket (wss://host:15347/xpilot).</p></form></div>
+<p class="dcnote" id="dcnote">Port defaults to 15345. Listed servers join as usual. Unlisted ones connect straight from your browser and need <a href="https://github.com/xpilot-org/xpilot-web/tree/main/sidecar" target="_blank" rel="noopener">xpilot-edge</a> (WebTransport/WebSocket) or an <a href="https://github.com/kekyo/xpilot-infinity/blob/main/doc/BROWSER.md#https-and-wss" target="_blank" rel="noopener">XPilot Infinity</a> WebSocket (wss://host:15347/xpilot).</p></form></div>
 </div></div>
 <div id="bar"><div id="status" aria-live="polite" hidden></div><p id="warn" hidden></p></div></div>
 <div id="badge"><span id="badgetxt">XPILOT</span><span id="led" title="power"></span></div></div>
@@ -233,7 +233,7 @@ function randomName() {
     if (n.length <= 12 && crypto.getRandomValues(new Uint8Array(1))[0] < 96) n += 2 + crypto.getRandomValues(new Uint8Array(1))[0] % 98;
     if (n.length <= 14) return n; }
 }
-// pilot name: an override in the shared `xpilot` JSON cookie (Domain=.xpilot.org; XPilot Web at /join reads and writes
+// pilot name: an override in the shared `xpilot` JSON cookie (Domain=.xpilot.org; XPilot JS at /join reads and writes
 // it too, with its other settings) mirrored in localStorage `xpilot.prefs`; a fresh visitor gets a callsign, saved at once
 const readPrefs = () => { const m = document.cookie.match(/(?:^|;\s*)xpilot=([^;]*)/);
   try { const v = m ? JSON.parse(decodeURIComponent(m[1])) : null; if (v && typeof v === "object") return v; } catch {}
@@ -269,7 +269,7 @@ function alignCounts() {
 const OWN = /(^|\.)xpilot\.org$|^157\.230\.15\.236$/;           // servers run by xpilot.org (the Tournament server on our droplet)
 const BETA = /\b(beta|test|testing|dev)\b/i, NG = /ng$|infinity/i;       // NG: XPilot NG / TNG servers (polygon maps)
 const CLIENTS = { classic: "Classic 4.5.5", ng: "XPilot NG 4.7.3", bp: "BloodsPilot 1.4.0" }, SHORT = { classic: "Classic 4.5.5", ng: "NG 4.7.3", bp: "BloodsPilot 1.4.0" };
-const WEB = "XPilot Web 0.5.10";   // native Canvas client (not Linux/WASM); bump patch on each play.xpilot.org/join release
+const WEB = "XPilot JS 0.5.10";   // native Canvas client (not Linux/WASM); bump patch on each play.xpilot.org/join release
 // minimal platform icons for the client menu: a globe for the browser client, a desktop (X11 in the Linux VM) for the others
 const ICON_WEB = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><ellipse cx="8" cy="8" rx="2.6" ry="6.2"/><path d="M1.8 8h12.4M2.9 4.8h10.2M2.9 11.2h10.2"/></svg>';
 const ICON_DESK = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.6" y="2.4" width="12.8" height="8.6" rx="1.2"/><path d="M5.5 13.8h5M8 11v2.8"/></svg>';
@@ -288,7 +288,7 @@ const COMPAT = [
   [/^4\.7.*ng$/i, ["ng", "classic", "bp"]],
   [/^5\..*tng$/i, ["ng", "classic", "bp"]],
 ];
-const NATIVE = /^(4\.[0-7]|5\.)/;   // classic 4.0–4.5, NG 4.7.x and TNG 5.x servers: XPilot Web (/join, xpilot-org/xpilot-web) is the default Join
+const NATIVE = /^(4\.[0-7]|5\.)/;   // classic 4.0–4.5, NG 4.7.x and TNG 5.x servers: XPilot JS (/join, xpilot-org/xpilot-js) is the default Join
 const clientsFor = v => COMPAT.find(([re]) => re.test(v || ""))?.[1] || [family(v)];
 const autoFor = version => clientsFor(version)[0];
 const clientFor = version => autoFor(version);
@@ -450,7 +450,7 @@ async function loadServers() {
 $("f").addEventListener("submit", e => e.preventDefault());
 const closeMenus = except => { for (const m of document.querySelectorAll("#list .menu:not([hidden])")) if (m !== except) {
   m.hidden = true; m.previousElementSibling?.setAttribute("aria-expanded", "false"); } };
-// ---- Direct connect: type host[:port] (or paste an xpilot-edge URL) -> XPilot Web with direct=1 (never this site's UDP relay for unlisted hosts) ----
+// ---- Direct connect: type host[:port] (or paste an xpilot-edge URL) -> XPilot JS with direct=1 (never this site's UDP relay for unlisted hosts) ----
 {
   const tog = $("dctog"), form = $("dcform"), inp = $("dchost"), note = $("dcnote"), hint = note.innerHTML;
   const set = (msg, bad) => { if (msg) note.textContent = msg; else note.innerHTML = hint; note.classList.toggle("err", !!bad); inp.setAttribute("aria-invalid", String(!!bad)); };
