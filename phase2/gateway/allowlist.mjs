@@ -6,6 +6,9 @@
 import net from "node:net";
 import dns from "node:dns/promises";
 import dgram from "node:dgram";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 // The 4.5.5 client's first datagram (CONTACT_pack): magic 0x4501F4ED, real name, port, packet type.
 // The server answers magic, reply_to, status: 0 = SUCCESS (accepts this client), 0x0C = E_VERSION.
@@ -25,7 +28,7 @@ export function contactProbe(host, port, timeoutMs = 2000, tries = 2) {
 // meta: the list source "host:port"; metaAliases: other meta names the client may also try
 // (the 4.5.5 client falls back to meta2.xpilot.org) -- TCP to them is allowed too.
 export function createAllowlist({ meta = "meta.xpilot.org:4401", metaAliases = ["meta2.xpilot.org"], staticHosts = [], pins = {}, refreshSecs = 60, log = console.log,
-  probe = contactProbe, probeEverySecs = 60, probeTimeoutMs = 2000 } = {}) {
+  probe = contactProbe, probeEverySecs = 60, probeTimeoutMs = 2000, locate } = {}) {
   const [metaHost, metaPort] = meta.split(":");
   const metaNames = new Set([metaHost, ...metaAliases].map(h => h.toLowerCase()));
   const metaIPs = new Set();
@@ -74,6 +77,7 @@ export function createAllowlist({ meta = "meta.xpilot.org:4401", metaAliases = [
       // a name that only resolves privately (e.g. "gombert.local") falls back to the address the meta saw.
       await Promise.all(list.map(async v => { try { v.join = await resolve(v.host); if (!isPublic(v.join)) throw 0; } catch { v.join = net.isIPv4(v.ip) ? v.ip : v.host; } }));
       await probeAll(list);
+      try { await (locate || lookupCities)(list); } catch (e) { log(`[allowlist] geo lookup failed: ${e.message}`); }
       for (const v of list) if (v.reachable) { add(v.join, exp); add(v.host, exp); }   // only servers that answer
       for (const [h, e] of udp) if (e < Date.now()) udp.delete(h);
       servers = list; listedAt = Date.now();
@@ -101,6 +105,70 @@ export function createAllowlist({ meta = "meta.xpilot.org:4401", metaAliases = [
 }
 
 const isPublic = ip => net.isIPv4(ip) && !/^(0|10|127)\.|^169\.254\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\.|^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|^198\.1[89]\.|^2(2[4-9]|[3-5]\d)\./.test(ip);
+
+const GEO_FILE = process.env.GEO_CACHE || path.join(os.tmpdir(), "xpilot-geo-cache.json");
+const GEO_TTL = 30 * 24 * 3600 * 1000;   // city rarely moves; cache 30 days
+let geoCache;
+function loadGeo() {
+  if (geoCache) return geoCache;
+  geoCache = new Map();
+  try {
+    const raw = JSON.parse(fs.readFileSync(GEO_FILE, "utf8"));
+    for (const [ip, v] of Object.entries(raw)) {
+      if (v && typeof v === "object" && typeof v.at === "number") geoCache.set(ip, v);
+    }
+  } catch {}
+  return geoCache;
+}
+function saveGeo() {
+  try { fs.writeFileSync(GEO_FILE, JSON.stringify(Object.fromEntries(loadGeo()))); } catch {}
+}
+function formatCity(r) {
+  const city = String(r.city || "").trim();
+  const cc = String(r.countryCode || "").trim().toUpperCase();
+  if (city && cc) return `${city}, ${cc}`;
+  if (city) return city;
+  if (r.country) return String(r.country).trim();
+  return "";
+}
+
+/** Attach a "City, CC" string to each server from a cached ip-api lookup of its public IP. */
+export async function lookupCities(list) {
+  const cache = loadGeo();
+  const now = Date.now();
+  const ips = [...new Set(list.flatMap(v => [v.join, v.ip].filter(ip => ip && isPublic(ip))))];
+  const need = ips.filter(ip => {
+    const hit = cache.get(ip);
+    return !hit || now - hit.at > GEO_TTL;
+  });
+  for (let i = 0; i < need.length; i += 100) {
+    const batch = need.slice(i, i + 100);
+    try {
+      const r = await fetch("http://ip-api.com/batch?fields=status,query,city,countryCode,country", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(batch),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!r.ok) throw new Error("geo " + r.status);
+      const rows = await r.json();
+      for (const row of rows || []) {
+        if (row && row.query) cache.set(row.query, { at: now, city: row.status === "success" ? formatCity(row) : "" });
+      }
+    } catch {
+      // Retry in six hours rather than every 20s refresh.
+      for (const ip of batch) {
+        if (!cache.has(ip)) cache.set(ip, { at: now - GEO_TTL + 6 * 3600 * 1000, city: "" });
+      }
+    }
+  }
+  if (need.length) saveGeo();
+  for (const v of list) {
+    const a = cache.get(v.join), b = cache.get(v.ip);
+    v.city = (a && a.city) || (b && b.city) || "";
+  }
+}
+
 
 // One line of the 4.5.5 meta list (port 4401). The map name may itself contain ':', so the fixed
 // fields are taken from both ends: version:host:port:users:map...:size:author:status:bases:fps:

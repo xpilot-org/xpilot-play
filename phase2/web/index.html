@@ -6,18 +6,20 @@
 <meta property="og:title" content="Play XPilot in your browser"><meta property="og:description" content="The XPilot clients, built from source, running in a small Linux in the page. One-click join to the live servers."><meta property="og:url" content="https://play.xpilot.org/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Cpath d='M8 1 14 15 8 11 2 15Z' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E">
 <style>[hidden]{display:none!important}
-:root{--nav:40px;--below:52px;--sp:clamp(6px,1.2vw,16px);--rad:clamp(6px,1vw,14px)/clamp(8px,1.3vw,18px)}
+:root{--nav:44px;--below:52px;--sp:clamp(6px,1.2vw,16px);--rad:clamp(6px,1vw,14px)/clamp(8px,1.3vw,18px)}
 html,body{margin:0;height:100%;background:#000;color:#9cf;font:13px monospace}
-/* global nav */
-#nav{position:fixed;top:0;left:0;right:0;height:var(--nav);box-sizing:border-box;display:flex;align-items:center;gap:2px;padding:0 14px;z-index:6;
+/* global nav — ← xpilot.org | Servers | title | Leave; never clip at 1024+ */
+#nav{position:fixed;top:0;left:0;right:0;height:var(--nav);box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 12px;z-index:6;flex-wrap:nowrap;
   background:#07080bf0;border-bottom:1px solid #1c2130;font:14px 'Lucida Grande',Verdana,Helvetica,sans-serif}
-#nav button,#nav a{font:inherit;background:none;border:0;color:#9aa3b5;padding:0 10px;height:28px;line-height:28px;border-radius:3px;cursor:pointer;text-decoration:none;white-space:nowrap}
+#nav button,#nav a{font:inherit;background:none;border:0;color:#9aa3b5;padding:0 8px;height:28px;line-height:28px;border-radius:3px;cursor:pointer;text-decoration:none;white-space:nowrap;flex:none;min-width:0}
 #nav button:hover,#nav a:hover{color:#fff;background:#141824}
-#nav .brand{color:#4c3;font-weight:bold;letter-spacing:.06em;padding-left:0}
-#nav [aria-current]{color:#fff;box-shadow:inset 0 -2px 0 #4a7dff;border-radius:0}
-#nav #now{color:#ddd;max-width:40vw;overflow:hidden;text-overflow:ellipsis}#nav #now b{color:#fff}#nav #now span{color:#8a93a5}
-#nav #leave{color:#f86;border:1px solid #f8382099;height:26px;line-height:24px;margin-left:4px}#nav #leave:hover{background:#f83820;color:#fff}
-#nav .sp{flex:1}#nav a{font-size:12px}
+#nav .back{color:#8fdcff;font-weight:500;padding-left:0;letter-spacing:.01em}
+#nav .back:hover{color:#d8f5ff;background:transparent}
+#nav [aria-current]{color:#eef2f8;box-shadow:inset 0 -2px 0 #67d4ff;border-radius:0}
+#nav #now{flex:1 1 0;min-width:0;max-width:none;color:#ddd;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#nav #now b{color:#fff}#nav #now span{color:#8a93a5}
+#nav #leave{color:#f86;border:1px solid #f8382099;height:26px;line-height:24px;margin-left:auto}#nav #leave:hover{background:#f83820;color:#fff}
+#nav .sp{flex:1 1 auto;min-width:8px}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
 /* the monitor. --bx/--by: room the frame and the side panel take around the screen; the canvas is never transformed (stays crisp) */
 body{background:radial-gradient(ellipse at 50% 40%,#2a2c33 0,#0b0c10 70%)}
@@ -48,64 +50,80 @@ body:not(.ingame) #legend,body.ingame #below{visibility:hidden}
 @media (max-aspect-ratio:4/3) and (max-width:640px){#side{display:none}#legend{grid-template-columns:repeat(4,auto auto);gap:5px 8px}#info p{margin:0 0 6px}}
 #log{position:fixed;bottom:0;left:0;right:0;max-height:30%;overflow:auto;background:#000c;white-space:pre-wrap;padding:4px;display:none;z-index:7}
 #log.show{display:block}
-/* the server list: shown IN the monitor's screen, exactly where the game picture is (phosphor terminal look) */
-#start{position:absolute;inset:var(--sp);border-radius:var(--rad);overflow:auto;scrollbar-gutter:stable both-edges;z-index:1;container-type:size;scrollbar-width:thin;scrollbar-color:#2a5a32 #000;
-  background:radial-gradient(ellipse at 50% 40%,#04120a 0,#010402 75%);color:#8f8;text-shadow:0 0 .35em #3f34}
+/* the server list: in the monitor, styled like the www.xpilot.org /play/ table */
+#start{position:absolute;inset:var(--sp);border-radius:var(--rad);overflow:auto;scrollbar-gutter:stable both-edges;z-index:1;container-type:size;scrollbar-width:thin;scrollbar-color:#2a3242 #050607;
+  background:#050607;color:#cbd5e1;font:13.5px/1.4 'Lucida Grande',Verdana,Helvetica,sans-serif}
 #start.gone{display:none}
-#card{box-sizing:border-box;min-height:100%;padding:2.4cqh 3cqw;font:clamp(10px,1.55cqw,15px)/1.3 "DejaVu Sans Mono",Menlo,Consolas,monospace}
-#start h1{margin:0 0 .9em;font-size:1.3em;color:#bfb;letter-spacing:.06em;text-align:center}
-#f{margin-bottom:1.2em;display:flex;flex-wrap:wrap;gap:.6em 1.4em;align-items:center;justify-content:center}
-.field{display:flex;align-items:center;gap:.6em}.field label{color:#6c6}
-#start input,#start select,#start button{box-sizing:border-box;height:2.3em;font:inherit;margin:0;border-radius:0;text-shadow:inherit}
-#start input{padding:0 .3em;background:#0a1f0e80;color:#cfc;border:0;border-bottom:1px solid #1d4325;outline:none;transition:border-color .15s,background .15s,box-shadow .15s}#start input:focus,#start input:focus-visible{outline:none;border-bottom-color:#8f8;background:#0d2a1399;box-shadow:0 1px 0 #8f8,0 .4em .8em -.4em #6f66}#name{width:11em}
-#start select option{background:#000;color:#cfc}
-.btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:1.9em;padding:0 .8em;font:inherit;font-weight:bold;
-  background:#0c2a1366;color:#9f9;border:1px solid #2a6a35;border-radius:2px;text-decoration:none;cursor:pointer;transition:background .12s,box-shadow .12s,color .12s}
-.btn:hover{background:#7e7;color:#021;border-color:#9f9;text-shadow:none;box-shadow:0 0 .7em #6f68,0 0 .2em #9f9}
-.btn:focus-visible{outline:2px solid #cfc;outline-offset:2px;box-shadow:0 0 .7em #6f68}
-.btn:active{background:#4c4;border-color:#4c4;color:#010;box-shadow:inset 0 .15em .3em #0008;transform:translateY(1px)}
-.btn.busy,.btn.busy:hover{background:#0f3a17;color:#bfb;border-color:#5a5;box-shadow:none;cursor:progress;animation:pulse 1s ease-in-out infinite alternate}
-@keyframes pulse{to{border-color:#9f9;box-shadow:0 0 .6em #6f66}}
-#bar{position:absolute;left:calc(var(--sp) + 3%);right:calc(var(--sp) + 3%);bottom:calc(var(--sp) + 2.5%);z-index:3;height:0;pointer-events:none;font:clamp(10px,1.15vw,14px)/1.35 "DejaVu Sans Mono",Menlo,Consolas,monospace}
-#bar p,#bar div{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,44em);box-sizing:border-box;margin:0;padding:.35em .9em;background:#010602ee;border:1px solid #2f6f3a;text-align:center;box-shadow:0 0 1em #000}
-#status{bottom:5.4em!important;color:#9f9;text-shadow:0 0 .35em #3f34}#status.err{color:#f88;border-color:#7a2f2f;text-shadow:0 0 .35em #f334}
-#warn{color:#fc6;border-color:#6f5a2a!important}
-#start h2{max-width:42em;height:1.4em;display:flex;align-items:center;gap:.5em;white-space:nowrap;margin:1em auto .5em;font-size:1em;color:#bfb;font-weight:bold;letter-spacing:.06em}#start h2 small{font-weight:normal;color:#5a5;font-size:1em}#start h2 .hid{color:#3d7a46;cursor:help}
-#list{max-width:42em;margin:0 auto;font-variant-numeric:tabular-nums}
-.grp{margin:0 0 1.6em;background:#06180b99;border-radius:3px;padding-bottom:.35em}
-.grp>.gh{display:flex;align-items:baseline;gap:.7em;padding:.3em .8em;margin-bottom:.3em;background:#7fdc86;color:#04170a;border-radius:3px 3px 0 0;text-shadow:none;text-decoration:none;cursor:pointer;transition:background .12s,box-shadow .12s}
-.grp>.gh:hover{background:#9ef0a4;box-shadow:0 0 8px #7fdc8666}.grp>.gh:focus-visible{outline:2px solid #c8ffcc;outline-offset:2px}
-.grp>.gh b{color:#021006;font-size:1em;text-transform:uppercase;letter-spacing:.08em}.grp>.gh span{color:#2d6b37;font-size:.85em}.grp>.gh .cnt{margin-left:auto}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 4.5em 4.5em 6.4em;align-items:center;gap:0 .6em;padding:.35em .8em;margin:0 .3em;border-radius:2px}
-.row:nth-of-type(even){background:#ffffff05}.row:hover{background:#0c2a13}
-.row .n{text-align:right;white-space:nowrap}.row .pl{color:#9f9}.row .pg{color:#5fb36a}
-.row .map{color:#a9d4ad;font-weight:normal;transition:color .12s}.row:hover .map{color:#efffef;text-shadow:0 0 .4em #6f66}.row .a{min-width:0}
-.row .host,.row .who{font-size:.82em;color:#3f7d4a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .who{color:#7bc}
-.row .note{font-size:.8em;color:#4a8a55}.row .why{grid-column:2/span 3;text-align:right;font-size:.82em;color:#4a7050}
-.row{height:3.15em;box-sizing:border-box}.row .l1,.row .host{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .host .who{color:#7bc}
-.jb{display:flex;width:100%;position:relative}.jb .main{flex:1;min-width:0}.jb .tog{width:1.8em;padding:0;margin-left:-1px;flex:none}
-.menu{position:absolute;right:0;top:calc(100% + .25em);z-index:5;min-width:13em;display:flex;flex-direction:column;padding:.25em;background:#010802;border:1px solid #3f8f4a;box-shadow:0 .4em 1.2em #000d,0 0 .6em #3f63}
-.menu .mi{all:unset;padding:.4em .8em;color:#9f9;cursor:pointer;white-space:nowrap}.menu .mi small{color:#4f9a5a;margin-left:.4em}
-.menu .mi:hover,.menu .mi:focus-visible{background:#7e7;color:#021;text-shadow:none}.menu .mi:hover small,.menu .mi:focus-visible small{color:#032}
-.grp.ext .btn{width:100%}
-.row.off{color:#3d5e43}.row.off .map{color:#4f7a56}
-.tag{display:inline-block;font-size:.75em;line-height:1.3;padding:0 .35em;margin-left:.5em;border:1px solid #fc6;color:#fc6;vertical-align:.1em;font-weight:normal;cursor:help;text-shadow:none}
-.grp .empty{padding:.2em .8em .4em;color:#4f8a5a;font-size:.9em}
-.grp.ext .row{grid-template-columns:minmax(0,1fr) 6.4em;height:auto;min-height:3.15em}.grp.ext .a{color:#8fbf96;font-size:.92em;line-height:1.35;text-wrap:pretty}.grp.ext .row:hover{background:none}
-#listnote{color:#6c6;margin:.6em auto;max-width:42em}
-@container (max-width:520px){#card{font-size:11px;padding:10px}.row{grid-template-columns:minmax(0,1fr) 3.6em 3.8em 6.4em;padding:.3em .5em}}
+#card{box-sizing:border-box;min-height:100%;padding:2.2cqh 3cqw 2.8cqh}
+#start h1{margin:0 0 .55em;font-size:1.15em;color:#f1f5f9;letter-spacing:.02em;font-weight:600;text-align:left}
+#f{margin:0 0 4px;display:flex;flex-wrap:wrap;gap:.6em 1.4em;align-items:center}
+.field{display:flex;align-items:center;gap:.6em}.field label{color:#8e99ad;font-size:13px;font-weight:500}
+#start input,#start select{box-sizing:border-box;height:2.15em;font:inherit;margin:0;border-radius:0}
+#start input{padding:0 .4em;background:transparent;color:#eef2f8;border:0;border-bottom:1px solid #2a3242;outline:none;transition:border-color .15s,box-shadow .15s}
+#start input:focus,#start input:focus-visible{outline:none;border-bottom-color:#67d4ff;box-shadow:0 1px 0 #67d4ff}#name{width:11em}
+#start select option{background:#0b0d12;color:#eef2f8}
+.btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 .85em;font:inherit;font-weight:650;letter-spacing:.01em;
+  background:#67d4ff;color:#04121a;border:1px solid #67d4ff;border-radius:7px;text-decoration:none;cursor:pointer;transition:background .15s,box-shadow .15s,color .15s,border-color .15s}
+.btn:hover{background:#b5ecff;border-color:#b5ecff;color:#04121a;box-shadow:0 0 14px rgba(103,212,255,.35)}
+.btn:focus-visible{outline:2px solid #8fdcff;outline-offset:2px}
+.btn:active{transform:translateY(1px)}
+.btn.busy,.btn.busy:hover{background:#1a2830;color:#8fdcff;border-color:#3a5a6a;box-shadow:none;cursor:progress;animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{to{border-color:#67d4ff;box-shadow:0 0 .6em #67d4ff66}}
+.tabs{margin:10px 0 0;display:flex;gap:18px;border-bottom:1px solid #1a2030;flex-wrap:wrap}
+.tabs button{position:relative;padding:10px 0 11px;font:inherit;font-size:13px;font-weight:500;color:#9aa6bc;background:none;border:0;cursor:pointer;border-radius:0;height:auto;line-height:1.3}
+.tabs button:hover{color:#eef2f8}
+.tabs button.on{color:#eef2f8}
+.tabs button.on:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:1px;background:#67d4ff}
+#bar{position:static;height:auto;pointer-events:auto;z-index:3;margin:12px 0 0;font:13px/1.4 'Lucida Grande',Verdana,Helvetica,sans-serif}
+#bar p,#bar div{position:static;transform:none;width:auto;box-sizing:border-box;margin:0 0 8px;padding:.45em .8em;background:#0c1119;border:1px solid #2a3242;border-radius:6px;text-align:left;box-shadow:none}
+#status{color:#cfe8d8}#status.err{color:#ffb4b4;border-color:#5a2a2a;background:#1a1010}
+#warn{color:#ffd58a;border-color:#5a4a22;background:#16130a}
+#list{max-width:none;margin:0;font-variant-numeric:tabular-nums}
+.grp{margin:8px 0 0;background:transparent;border-radius:0;padding:0}
+.grp>.gh{display:flex;align-items:baseline;gap:.7em;padding:12px 0 6px;margin:0;background:none;color:#8e99ad;border:0;border-radius:0;text-decoration:none;cursor:pointer;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase}
+.grp>.gh:hover{color:#eef2f8;background:none;box-shadow:none}.grp>.gh:focus-visible{outline:2px solid #8fdcff;outline-offset:2px}
+.grp>.gh b{color:#8e99ad;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.06em}.grp>.gh span{color:#8e99ad;font-size:12px;text-transform:none;letter-spacing:0;font-weight:400}.grp>.gh .cnt{margin-left:auto}
+.row{display:grid;grid-template-columns:minmax(0,1.5fr) 6.2em 5.4em 5em 7.4em;align-items:center;gap:0 12px;padding:12px 4px;margin:0;border-radius:0;border-bottom:1px solid #141a26;height:auto;min-height:3.4em;box-sizing:border-box;cursor:default}
+.row:nth-of-type(even){background:transparent}.row:hover{background:#0c1119}
+.row .n{text-align:left;white-space:nowrap;color:#cbd5e1;font-size:14px}.row .pl{color:#cbd5e1}.row .pg{color:#cbd5e1;font-variant-numeric:tabular-nums}.row .ver{color:#cbd5e1;font-size:13px}
+.row .map{display:block;color:#f1f5f9;font-weight:600;font-size:14px;transition:color .15s}.row:hover .map{color:#f1f5f9;text-shadow:none}.row .a{min-width:0}
+.row .host,.row .who{display:block;font-size:13px;color:#a3afc2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}.row .who{color:#8fdcff;display:inline}
+.row .city{display:block;margin-top:2px;font-size:12px;line-height:1.3;color:#8e99ad}
+.row .note{font-size:.8em;color:#8e99ad}.row .why{grid-column:2/span 4;text-align:right;font-size:12px;color:#8e99ad}
+.row .l1,.row .host{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jb{display:flex;width:100%;position:relative;justify-content:flex-end}.jb .main{flex:1;min-width:0;width:78px;max-width:78px}.jb .tog{width:1.7em;padding:0;margin-left:4px;flex:none;background:transparent;color:#8fdcff;border-color:rgba(103,212,255,.55)}
+.jb .tog:hover{background:rgba(103,212,255,.14);color:#e6f8ff;border-color:#bdf0ff;box-shadow:none}
+.menu{position:absolute;right:0;top:calc(100% + .25em);z-index:5;min-width:13em;display:flex;flex-direction:column;padding:.25em;background:#0b0d12;border:1px solid #2a3242;border-radius:8px;box-shadow:0 .4em 1.2em #000d}
+.menu .mi{all:unset;padding:.4em .8em;color:#eef2f8;cursor:pointer;white-space:nowrap;border-radius:5px}.menu .mi small{color:#8e99ad;margin-left:.4em}
+.menu .mi:hover,.menu .mi:focus-visible{background:#67d4ff;color:#04121a}.menu .mi:hover small,.menu .mi:focus-visible small{color:#04121a}
+.grp.ext .btn{width:78px}
+.row.off{color:#8e99ad;opacity:.7}.row.off .map{color:#a3afc2}
+.tag{display:inline-block;font-size:.75em;line-height:1.3;padding:0 .35em;margin-left:.5em;border:1px solid #ffb21e;color:#ffb21e;vertical-align:.1em;font-weight:normal;cursor:help}
+.grp .empty{padding:.4em 0 .6em;color:#8e99ad;font-size:13px}
+.grp.ext .row{grid-template-columns:minmax(0,1fr) 7.4em;height:auto;min-height:3.15em}.grp.ext .a{color:#a3afc2;font-size:13.5px;line-height:1.45;text-wrap:pretty}.grp.ext .row:hover{background:#0c1119}
+#listnote{color:#a3afc2;margin:14px 0 0;max-width:none;font-size:13.5px}
+#listnote.err{color:#ffb4b4}
+@container (max-width:560px){#card{padding:10px 10px 16px}.row{grid-template-columns:minmax(0,1fr) 4.4em 7.4em;padding:10px 2px}.row .ver,.row .pg{display:none}.row .why{grid-column:2/span 2}}
 </style></head>
 <body>
-<nav id="nav" aria-label="XPilot"><button id="home" class="brand" title="Server list">XPilot</button><button id="tab" aria-current="page">Servers</button>
-<button id="now" hidden title="Back to the game (Esc)"></button><button id="leave" hidden title="Disconnect and return to the server list">Leave</button>
-<span class="sp"></span><a href="https://www.xpilot.org/">www.xpilot.org</a></nav>
+<nav id="nav" aria-label="XPilot"><a class="back" href="https://www.xpilot.org/" title="Back to xpilot.org">← xpilot.org</a><button id="tab" aria-current="page">Servers</button>
+<button id="now" hidden title="Back to the game (Esc)"></button><span class="sp"></span>
+<button id="leave" hidden title="Disconnect and return to the server list">Leave</button></nav>
 <div id="stage"><div id="col"><div id="bezel"><div id="screen"><canvas id="c" width="1024" height="768" tabindex="0" aria-label="XPilot game screen"></canvas>
 <div id="start" role="region" aria-labelledby="t"><div id="card">
-<h1 id="t">XPilot in your browser</h1>
-<form id="f"><span class="field"><label for="name">Pilot name</label><input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="your pilot name"></span></form>
+<h1 id="t">Servers</h1>
+<form id="f"><span class="field"><label for="name">Pilot</label><input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" placeholder="your pilot name"></span></form>
+<div class="tabs" id="tabs" role="tablist">
+<button type="button" class="on" data-f="all" role="tab" aria-selected="true">All</button>
+<button type="button" data-f="classic" role="tab" aria-selected="false">Classic 4.5.5</button>
+<button type="button" data-f="ng" role="tab" aria-selected="false">NG / TNG</button>
+<button type="button" data-f="bp" role="tab" aria-selected="false">BloodsPilot</button>
+<button type="button" data-f="io" role="tab" aria-selected="false">xpilot.io</button>
+</div>
 <p id="listnote">Loading the server list…</p>
 <div id="list" hidden></div>
-</div></div><div id="bar"><div id="status" aria-live="polite" hidden></div><p id="warn" hidden></p></div></div>
+<div id="bar"><div id="status" aria-live="polite" hidden></div><p id="warn" hidden></p></div>
+</div></div></div>
 <div id="badge"><span id="badgetxt">XPILOT</span><span id="led" title="power"></span></div></div>
 <div id="below"><p>Classic 4.5.5, NG and BloodsPilot, built from source and running in a tiny Linux in your browser · <span title="Tested in desktop Chrome">desktop + keyboard</span> · <span title="About 14 MB with the classic client; the NG client adds about 2 MB, BloodsPilot about 1.4 MB">~14 MB</span></p>
 <p><span class="lbl">credits</span><a href="https://github.com/xpilot-org/xpilot" title="XPilot by Bjørn Stabell, Ken Ronny Schouten, Bert Gijsbers and Dick Balaska">XPilot</a> · <a href="https://github.com/ksoderbl/xpilot-ng" title="XPilot NG by Uoti Urpala, Juha Lindström, Kristian Söderblom and Erik Andersson">XPilot NG</a> · <a href="https://github.com/ksoderbl/bloodspilot-clients" title="BloodsPilot by Peter Majorin, Kristian Söderblom and Piotr Kamisiński">BloodsPilot</a> · <a href="https://github.com/xpilot-org/xpilot-meta#credits" title="Server reachability probing follows Piotr Kamisiński's meta server">meta probing</a> · <a href="https://github.com/pithings/unkernel" title="unkernel, Linux in WebAssembly, by Pooya Parsa">unkernel</a> · <a href="https://github.com/MercuryWorkshop/wisp-js" title="wisp-js by Mercury Workshop carries the game traffic">wisp-js</a> · <a href="https://www.debian.org/" title="Xorg and libraries from Debian">Debian</a></p></div></div>
@@ -164,8 +182,8 @@ const OVR = q.get("client") in CLIENTS ? q.get("client") : null;   // ?client= o
 const BP = /bp|blood/i;                                          // no BloodsPilot server software is known; kept in case one appears
 const family = v => BP.test(v || "") ? "bp" : NG.test(v || "") ? "ng" : "classic";
 const FAMILIES = [["classic", "Classic", "4.5.x"], ["ng", "NG / TNG", "4.7.x · 5.x"], ["bp", "BloodsPilot", ""]];
-const ABOUT = { classic: "classic", ng: "ng", bp: "bloodspilot", io: "xpilot-io" };   // anchors in www.xpilot.org/gaming/ (Server Families)
-const about = (f, name) => `href="https://www.xpilot.org/gaming/#${ABOUT[f]}" target="_blank" rel="noopener" title="What are ${name} servers? (www.xpilot.org)"`;
+const ABOUT = { classic: "classic", ng: "ng", bp: "bloodspilot", io: "xpilot-io" };   // anchors in www.xpilot.org/gameplay/ (Server Families)
+const about = (f, name) => `href="https://www.xpilot.org/gameplay/#${ABOUT[f]}" target="_blank" rel="noopener" title="What are ${name} servers? (www.xpilot.org)"`;
 // Which clients can join which servers, first = default. Based on real joins through play.xpilot.org
 // (classic on 4.5.4/4.5.5/4.7.3ng/5.1.0tng, NG on 4.7.3ng/5.1.0tng, BloodsPilot on 4.5.5/4.7.3ng/5.1.0tng); edit here.
 const COMPAT = [
@@ -185,10 +203,11 @@ function row(s) {   // fixed two-line row: name / host · version · players (so
   const ping = eff != null ? `${eff} ms` : "–", pingTip = eff != null ? `Estimated round trip for you: ~${relayRtt} ms browser↔relay + ${s.rtt} ms relay↔server (your game traffic goes through our relay)` : "Measuring your round trip to the relay…";
   const menu = cls.length > 1 && !busy ? `<button class="btn tog" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Other clients for ${esc(s.map)}" title="Join with another client">▾</button>
     <div class="menu" role="menu" hidden>${cls.map(c => `<button class="mi" role="menuitem" data-join="${esc(key)}" data-client="${c}">${CLIENTS[c]}${c === cl ? " <small>default</small>" : ""}</button>`).join("")}</div>` : "";
+  const city = s.city ? `<div class="city">${esc(s.city)}</div>` : "";
   return `<div class="row${ok ? "" : " off"}" data-key="${esc(key)}"${ok ? "" : ` title="${esc(s.reason || "not compatible")}"`}>
     <div class="a"><div class="l1"><span class="map">${esc(s.map)}</span>${beta ? '<span class="tag">beta</span>' : ""}</div>
-    <div class="host" title="${esc(`${s.version} · ${s.host}:${s.port}${who ? " · " + who : ""}`)}">${esc(s.version)} · ${esc(s.host)}:${s.port}${who ? ` · <span class="who">${esc(who)}</span>` : ""}</div></div>
-    ${ok ? `<span class="n pl" title="Players / bases">${s.users}/${s.bases}${s.queue ? ` +${s.queue}` : ""}</span><span class="n pg" title="${esc(pingTip)}">${ping}</span>
+    <div class="host" title="${esc(`${s.host}:${s.port}${who ? " · " + who : ""}`)}">${esc(s.host)}:${s.port}${who ? ` · <span class="who">${esc(who)}</span>` : ""}</div>${city}</div>
+    ${ok ? `<span class="n ver">${esc(s.version)}</span><span class="n pl" title="Players / bases">${s.users}/${s.bases}${s.queue ? ` +${s.queue}` : ""}</span><span class="n pg" title="${esc(pingTip)}">${ping}</span>
     <span class="jb${busy ? " busy" : ""}"><button class="btn main${busy ? " busy" : ""}" type="button" data-join="${esc(key)}" data-client="${cl}" aria-label="Join ${esc(s.map)} (${esc(s.host)}) with the ${CLIENTS[cl]} client">${busy ? "Joining…" : "Join"}</button>${menu}</span>`
     : `<span class="why">${esc(s.reason || "not compatible")}</span>`}</div>`;
 }
@@ -197,7 +216,7 @@ const html = h => { const t = document.createElement("template"); t.innerHTML = 
 function render() {
   const L = $("list");
   if (!L.firstChild) L.innerHTML = FAMILIES.map(([f, name, vers]) => `<section class="grp" data-f="${f}" aria-label="${name} servers"><a class="gh" ${about(f, name)}><b>${name}</b><span>${vers}</span><span class="cnt"></span></a><div class="rows"></div></section>`).join("")
-    + `<section class="grp ext" aria-label="xpilot.io"><a class="gh" ${about("io", "xpilot.io")}><b>xpilot.io</b><span>separate game</span></a>
+    + `<section class="grp ext" data-f="io" aria-label="xpilot.io"><a class="gh" ${about("io", "xpilot.io")}><b>xpilot.io</b><span>separate game</span></a>
       <div class="row"><div class="a">A separate remake written from scratch in Rust. Smooth 60&nbsp;Hz play and works on phones, but no power-ups or items, and it runs its own servers, so it can’t join the ones above.</div><a class="btn" href="https://xpilot.io/" target="_blank" rel="noopener">Open ↗</a></div></section>`;
   for (const [f] of FAMILIES) {
     const sec = L.querySelector(`section[data-f="${f}"]`), box = sec.querySelector(".rows");
@@ -212,7 +231,7 @@ function render() {
       if (!el || el.dataset.h !== h) {
         const live = el && (el.contains(document.activeElement) || el.querySelector(".menu:not([hidden])"));
         if (live) {   // keep the focused / open row, just refresh its numbers
-          const n = html(h); for (const c of [".pl", ".pg", ".host"]) { const a = el.querySelector(c), b = n.querySelector(c); if (a && b) a.replaceWith(b); }
+          const n = html(h); for (const c of [".pl", ".pg", ".host", ".city", ".ver"]) { const a = el.querySelector(c), b = n.querySelector(c); if (a && b) a.replaceWith(b); }
         } else { const n = html(h); n.dataset.h = h; el ? el.replaceWith(n) : null; el = n; }
       }
       want.push(el);
@@ -220,7 +239,20 @@ function render() {
     for (const el of old.values()) el.remove();
     want.forEach((el, i) => { if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });   // moves only when needed
   }
+  for (const sec of L.querySelectorAll("section.grp")) {
+    const f = sec.dataset.f || "";
+    sec.hidden = filter !== "all" && filter !== f;
+  }
 }
+let filter = "all";
+$("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-f]"); if (!b) return;
+  filter = b.dataset.f;
+  for (const t of $("tabs").querySelectorAll("button")) {
+    const on = t === b; t.classList.toggle("on", on); t.setAttribute("aria-selected", on ? "true" : "false");
+  }
+  render();
+});
 // Browser<->relay round trip: the relay (wisp gateway) runs behind the same Caddy on the same droplet as this page,
 // so a tiny same-origin HEAD measures that leg. Min of 3 (server timing via Resource Timing when available).
 let relayRtt = null;
@@ -286,7 +318,6 @@ function setNav() {
 }
 function showList(msg, isErr) { if (joining && !session) { joining = ""; render(); } start.classList.remove("gone"); setNav(); if (msg !== undefined) say(msg, isErr); loadServers(); }
 function showGame() { if (!session) return; if (joining) { joining = ""; render(); } start.classList.add("gone"); setNav(); c.focus(); }
-$("home").addEventListener("click", () => showList());
 $("tab").addEventListener("click", () => showList());
 $("now").addEventListener("click", showGame);
 $("leave").addEventListener("click", () => leave());
@@ -365,8 +396,12 @@ async function launch(server = "", client = "classic") {
     const r = await vm.exec("sh", ["-s", NAME, server, client], { input: script });   // start.sh backgrounds the client and returns
     log(r.stdout.trim(), r.stderr.trim());
     running = true; setNav(); watch(run);
-    const url = server ? `?server=${encodeURIComponent(server)}&client=${client}` : `?autostart=1&client=${client}`;
-    history.state?.game ? history.replaceState({ game: 1 }, "", url) : history.pushState({ game: 1 }, "", url);
+    const url = new URL(location.origin + location.pathname);
+    if (server) url.searchParams.set("server", server); else url.searchParams.set("autostart", "1");
+    url.searchParams.set("client", client);
+    if (NAME) url.searchParams.set("name", NAME);
+    const href = url.pathname + url.search;
+    history.state?.game ? history.replaceState({ game: 1 }, "", href) : history.pushState({ game: 1 }, "", href);
     const me = session; setTimeout(() => { if (session === me && !drawn && running) fail("XPilot did not appear on screen. Reload the page to retry."); }, 45000);
     window.__ready = true; log("ready");
   } finally { busy = false; }
@@ -389,7 +424,7 @@ c.addEventListener("mousedown", e => { c.focus(); vm.evdev.moveTo(...pos(e)); vm
 c.addEventListener("mouseup", e => vm.evdev.tabletButton(272 + e.button, false));
 c.addEventListener("contextmenu", e => e.preventDefault());
 if (pending) launch(...pending);
-else if (q.has("server") || q.has("name") || q.has("autostart")) {
+else if (q.has("server") || q.has("autostart")) {
   await listReady;   // ?server= without &client= uses Auto (NG client for NG/TNG servers)
   const target = cleanServer(q.get("server")), v = q.get("client");
   const client = OVR || (target ? autoFor(find(target)?.version) : "classic");

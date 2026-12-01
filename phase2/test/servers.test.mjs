@@ -17,9 +17,12 @@ const LIST = `4.5.5:157.230.15.236:15345:0:Tournament: 80x 80:Ken Ronny Schouten
 `;
 const meta = net.createServer(s => s.end(LIST)).listen(0, "127.0.0.1"); await new Promise(r => meta.once("listening", r));
 const replies = { "157.230.15.236": { status: 0, rtt: 3 }, "76.33.235.226": { status: 0, rtt: 90 }, "1.2.3.4": { status: 0x0c, rtt: 50 } };
-const a = createAllowlist({ meta: `127.0.0.1:${meta.address().port}`, metaAliases: [], log: () => {}, probe: async h => replies[h] ?? null });
+const a = createAllowlist({ meta: `127.0.0.1:${meta.address().port}`, metaAliases: [], log: () => {}, probe: async h => replies[h] ?? null,
+  locate: async list => { for (const v of list) v.city = v.join === "157.230.15.236" ? "Amsterdam, NL" : ""; } });
 await a.refresh();
 const { servers } = a.servers;
+assert.equal(servers[0].city, "Amsterdam, NL");
+assert.equal(servers[1].city, "");
 assert.deepEqual(servers.map(s => [s.map, s.join, s.port, s.reachable, s.compatible]), [
   ["Tournament", "157.230.15.236", 15345, true, true], ["New Dark Hell-Next Generation", "76.33.235.226", 15345, true, true],
   ["Fishtank III", "72.220.103.204", 15349, false, false], ["Old", "1.2.3.4", 15345, true, false]]);
