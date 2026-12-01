@@ -210,6 +210,19 @@ $("name").addEventListener("change", () => { const n = clean($("name").value); i
 if (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches)
   warnMsg("XPilot needs a physical keyboard. On a phone or tablet you can look around, but not fly.");
 
+// group header counts ("5 servers") sit centred over the Join button itself (not Join + ▾): measured, since the header
+// and the rows use different font sizes and the button width follows container queries
+function alignCounts() {
+  for (const g of document.querySelectorAll(".grp")) {
+    const c = g.querySelector(".gh .cnt"), j = g.querySelector(".jb .main"); if (!c || !j) continue;
+    const b = j.getBoundingClientRect(); if (!b.width) continue;
+    c.style.width = b.width + "px"; const a = c.getBoundingClientRect(), d = a.right - b.right;
+    if (Math.abs(d) > 0.25) c.style.marginRight = (parseFloat(getComputedStyle(c).marginRight) + d) + "px";
+  }
+}
+{ let pend = 0; const q = () => { if (!pend) pend = requestAnimationFrame(() => { pend = 0; alignCounts(); }); };
+  const L = document.getElementById("list"); if (L) { new MutationObserver(q).observe(L, { childList: true, subtree: true }); new ResizeObserver(q).observe(L); }
+  addEventListener("resize", q); }
 // ---- live server list (play.xpilot.org/servers.json: the meta list, probed by the relay) ----
 const OWN = /(^|\.)xpilot\.org$|^157\.230\.15\.236$/;           // servers run by xpilot.org (the Tournament server on our droplet)
 const BETA = /\b(beta|test|testing|dev)\b/i, NG = /ng$/i;       // NG: XPilot NG / TNG servers (polygon maps)
