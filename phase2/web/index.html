@@ -356,7 +356,9 @@ function render() {
         if (live) {   // keep the focused / open row, just refresh its numbers
           const n = html(h); for (const c of [".pl", ".pg", ".host", ".city", ".ver"]) { const a = el.querySelector(c), b = n.querySelector(c); if (a && b) a.replaceWith(b); }
           // the XPilot JS label can change under an open menu (live /join/version.json): update it in place, keeping focus
-          const ow = el.querySelector(".mi[data-native]"), nw = n.querySelector(".mi[data-native]"); if (ow && nw && ow.innerHTML !== nw.innerHTML) ow.innerHTML = nw.innerHTML;
+          // text nodes only (no innerHTML): elements under the pointer stay, so a click in progress is not dropped
+          const ow = el.querySelector(".mi[data-native]"), nw = n.querySelector(".mi[data-native]");
+          if (ow && nw && ow.childNodes.length === nw.childNodes.length) ow.childNodes.forEach((c, i) => { const d = nw.childNodes[i]; if (c.nodeType === 3 && d.nodeType === 3 && c.nodeValue !== d.nodeValue) c.nodeValue = d.nodeValue; });
           const om = el.querySelector(".btn.main[data-native]"), nm = n.querySelector(".btn.main[data-native]"); if (om && nm) om.setAttribute("aria-label", nm.getAttribute("aria-label"));
         } else { const n = html(h); n.dataset.h = h; el ? el.replaceWith(n) : null; el = n; }
       }
