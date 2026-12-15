@@ -269,7 +269,18 @@ function alignCounts() {
 const OWN = /(^|\.)xpilot\.org$|^157\.230\.15\.236$/;           // servers run by xpilot.org (the Tournament server on our droplet)
 const BETA = /\b(beta|test|testing|dev)\b/i, NG = /ng$|infinity/i;       // NG: XPilot NG / TNG servers (polygon maps)
 const CLIENTS = { classic: "Classic 4.5.5", ng: "XPilot NG 4.7.3", bp: "BloodsPilot 1.4.0" }, SHORT = { classic: "Classic 4.5.5", ng: "NG 4.7.3", bp: "BloodsPilot 1.4.0" };
-const WEB = "XPilot JS 0.5.19";   // native Canvas client (not Linux/WASM); bump patch on each play.xpilot.org/join release
+let WEB = "XPilot JS 0.5.20";   // native Canvas client (not Linux/WASM); fallback label, replaced by the live /join/version.json (xpilot-play#7)
+// the deployed XPilot JS reports its own version, so a client release needs no lobby commit (xpilot-org/xpilot-js#35)
+(async () => {
+  try {
+    const r = await fetch("/join/version.json", { cache: "no-cache", signal: AbortSignal.timeout(2000) });
+    if (!r.ok) return;
+    const v = await r.json();
+    if (typeof v.version !== "string" || !/^\d+\.\d+\.\d+$/.test(v.version)) return;
+    const label = "XPilot JS " + v.version;
+    if (label !== WEB) { WEB = label; if (known.length) render(); }
+  } catch { /* keep the fallback label */ }
+})();
 // minimal platform icons for the client menu: a globe for the browser client, a desktop (X11 in the Linux VM) for the others
 const ICON_WEB = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><ellipse cx="8" cy="8" rx="2.6" ry="6.2"/><path d="M1.8 8h12.4M2.9 4.8h10.2M2.9 11.2h10.2"/></svg>';
 const ICON_DESK = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.6" y="2.4" width="12.8" height="8.6" rx="1.2"/><path d="M5.5 13.8h5M8 11v2.8"/></svg>';
@@ -307,7 +318,7 @@ function row(s) {   // fixed two-line row: name / host · version · players (so
   const who = s.players.join(", "), eff = s.rtt != null && relayRtt != null ? s.rtt + relayRtt : null;
   const ping = eff != null ? `${eff} ms` : "–", pingTip = eff != null ? `Estimated round trip for you: ~${relayRtt} ms browser↔relay + ${s.rtt} ms relay↔server (your game traffic goes through our relay)` : "Measuring your round trip to the relay…";
   const web = NATIVE.test(s.version || ""), webHref = joinWebHref(s);
-  const webItem = web ? `<a class="mi" role="menuitem" data-native="${esc(key)}" href="${webHref}" title="Plays in this tab at 60 fps (no Linux VM, loads instantly)">${ICON_WEB}${WEB}<small>TS/HTML5 (default)</small></a>` : "";
+  const webItem = web ? `<a class="mi" role="menuitem" data-native="${esc(key)}" href="${webHref}" title="Plays in this tab at 60 fps (no Linux VM, loads instantly)">${ICON_WEB}<span class="wl">${WEB}</span><small>TS/HTML5 (default)</small></a>` : "";
   const menu = (cls.length > 1 || web) && !busy ? `<button class="btn tog" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Other clients for ${esc(s.map)}" title="Join with another client">▾</button>
     <div class="menu" role="menu" hidden>${webItem}${cls.map(c => `<button class="mi" role="menuitem" data-join="${esc(key)}" data-client="${c}">${ICON_DESK}${CLIENTS[c]}<small>Linux/WASM</small></button>`).join("")}</div>` : "";
   const city = s.city ? `<div class="city">${esc(s.city)}</div>` : "";
@@ -344,6 +355,7 @@ function render() {
         const live = el && (el.contains(document.activeElement) || el.querySelector(".menu:not([hidden])"));
         if (live) {   // keep the focused / open row, just refresh its numbers
           const n = html(h); for (const c of [".pl", ".pg", ".host", ".city", ".ver"]) { const a = el.querySelector(c), b = n.querySelector(c); if (a && b) a.replaceWith(b); }
+          // the XPilot JS label can change under an open menu (live /join/version.json): update it in place, keeping focus
         } else { const n = html(h); n.dataset.h = h; el ? el.replaceWith(n) : null; el = n; }
       }
       want.push(el);
@@ -448,8 +460,14 @@ async function loadServers() {
   }
 }
 $("f").addEventListener("submit", e => e.preventDefault());
-const closeMenus = except => { for (const m of document.querySelectorAll("#list .menu:not([hidden])")) if (m !== except) {
-  m.hidden = true; m.previousElementSibling?.setAttribute("aria-expanded", "false"); } };
+const closeMenus = except => { let closed = false; for (const m of document.querySelectorAll("#list .menu:not([hidden])")) if (m !== except) {
+  m.hidden = true; m.previousElementSibling?.setAttribute("aria-expanded", "false"); closed = true; }
+  if (closed) setTimeout(rerenderKept); };
+// render() keeps a row that has an open menu (or focus) and only refreshes its numbers, so a
+// late change (the live XPilot JS version) can leave its labels stale. Re-render once the
+// menu closes, after the click/keypress that closed it has finished. A row that only had
+// focus is refreshed by the next periodic render (not on focusout, which fires on mousedown).
+const rerenderKept = () => { if (known.length) render(); };
 // ---- Direct connect: type host[:port] (or paste an xpilot-edge URL) -> XPilot JS with direct=1 (never this site's UDP relay for unlisted hosts) ----
 {
   const tog = $("dctog"), form = $("dcform"), inp = $("dchost"), note = $("dcnote"), hint = note.innerHTML;
@@ -472,7 +490,7 @@ $("list").addEventListener("click", e => {
   const t = e.target.closest(".tog");
   const nat = e.target.closest("a[data-native]");
   if (nat) { nick(); return; }   // href is already the shareable /join?host=&port=; persist the typed name first
-  if (t) { const m = t.nextElementSibling; closeMenus(m); m.hidden = !m.hidden; t.setAttribute("aria-expanded", String(!m.hidden)); if (!m.hidden && e.detail === 0) m.querySelector(".mi").focus(); return; }
+  if (t) { const m = t.nextElementSibling; closeMenus(m); m.hidden = !m.hidden; t.setAttribute("aria-expanded", String(!m.hidden)); if (m.hidden) setTimeout(rerenderKept); if (!m.hidden && e.detail === 0) m.querySelector(".mi").focus(); return; }
   const b = e.target.closest("button[data-join]"); if (b && !b.disabled) { closeMenus(); join(b.dataset.join, b.dataset.client); }
 });
 document.addEventListener("click", e => { if (!e.target.closest(".jb")) closeMenus(); });
