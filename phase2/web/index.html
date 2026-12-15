@@ -356,10 +356,6 @@ function render() {
         if (live) {   // keep the focused / open row, just refresh its numbers
           const n = html(h); for (const c of [".pl", ".pg", ".host", ".city", ".ver"]) { const a = el.querySelector(c), b = n.querySelector(c); if (a && b) a.replaceWith(b); }
           // the XPilot JS label can change under an open menu (live /join/version.json): update it in place, keeping focus
-          // only the label span's text (no innerHTML): the menu item, icon and span stay, so a click in progress is not dropped
-          const ow = el.querySelector(".mi[data-native] .wl"), nw = n.querySelector(".mi[data-native] .wl");
-          if (ow && nw && ow.textContent !== nw.textContent) ow.textContent = nw.textContent;
-          const om = el.querySelector(".btn.main[data-native]"), nm = n.querySelector(".btn.main[data-native]"); if (om && nm) om.setAttribute("aria-label", nm.getAttribute("aria-label"));
         } else { const n = html(h); n.dataset.h = h; el ? el.replaceWith(n) : null; el = n; }
       }
       want.push(el);
@@ -464,8 +460,14 @@ async function loadServers() {
   }
 }
 $("f").addEventListener("submit", e => e.preventDefault());
-const closeMenus = except => { for (const m of document.querySelectorAll("#list .menu:not([hidden])")) if (m !== except) {
-  m.hidden = true; m.previousElementSibling?.setAttribute("aria-expanded", "false"); } };
+const closeMenus = except => { let closed = false; for (const m of document.querySelectorAll("#list .menu:not([hidden])")) if (m !== except) {
+  m.hidden = true; m.previousElementSibling?.setAttribute("aria-expanded", "false"); closed = true; }
+  if (closed) setTimeout(rerenderKept); };
+// render() keeps a row that has focus or an open menu and only refreshes its numbers, so a
+// late change (the live XPilot JS version) can leave its labels stale. Re-render once the
+// menu closes or focus leaves the row; the click/keypress that closed it has finished by then.
+const rerenderKept = () => { if (known.length) render(); };
+$("list").addEventListener("focusout", () => setTimeout(rerenderKept));
 // ---- Direct connect: type host[:port] (or paste an xpilot-edge URL) -> XPilot JS with direct=1 (never this site's UDP relay for unlisted hosts) ----
 {
   const tog = $("dctog"), form = $("dcform"), inp = $("dchost"), note = $("dcnote"), hint = note.innerHTML;
