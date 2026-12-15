@@ -68,3 +68,34 @@
 		respond "xpilot wisp gateway" 200
 	}
 }
+
+# HTTPS meta API on the legacy meta hostname (xpilot-org/xpilot-play#6).
+# meta.xpilot.org must stay DNS-only (it also carries classic TCP 4400-4403 and
+# UDP 4401/5500) and points at this droplet, so this Caddy terminates TLS for
+# it (HTTP-01) and forwards the read-only API to the Cloudflare Worker that
+# serves meta2.xpilot.org. Clients try meta and meta2 (xpilot-web
+# protocols/HTTPS-API.md); both now answer the same list.
+{$META_HOST} {
+	header {
+		Referrer-Policy no-referrer
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	@api path /v1/* /healthz
+	handle @api {
+		reverse_proxy https://{$META_UPSTREAM} {
+			header_up Host {$META_UPSTREAM}
+			transport http {
+				tls_server_name {$META_UPSTREAM}
+				dial_timeout 5s
+				response_header_timeout 10s
+			}
+		}
+	}
+	handle / {
+		redir https://{$META_UPSTREAM}/ 302
+	}
+	handle {
+		respond 404
+	}
+}

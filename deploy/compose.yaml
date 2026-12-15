@@ -17,6 +17,8 @@ services:
     environment:
       PLAY_HOST: ${PLAY_HOST:-play.xpilot.org}
       WISP_HOST: ${WISP_HOST:-wisp.xpilot.org}
+      META_HOST: ${META_HOST:-meta.xpilot.org}       # HTTPS meta API, proxied to META_UPSTREAM (#6)
+      META_UPSTREAM: ${META_UPSTREAM:-meta2.xpilot.org}
     networks: { front: { ipv4_address: 172.31.0.10 } }
     mem_limit: 96m
 
