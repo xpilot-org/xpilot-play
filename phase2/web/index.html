@@ -355,6 +355,9 @@ function render() {
         const live = el && (el.contains(document.activeElement) || el.querySelector(".menu:not([hidden])"));
         if (live) {   // keep the focused / open row, just refresh its numbers
           const n = html(h); for (const c of [".pl", ".pg", ".host", ".city", ".ver"]) { const a = el.querySelector(c), b = n.querySelector(c); if (a && b) a.replaceWith(b); }
+          // the XPilot JS label can change under an open menu (live /join/version.json): update it in place, keeping focus
+          const ow = el.querySelector(".mi[data-native]"), nw = n.querySelector(".mi[data-native]"); if (ow && nw && ow.innerHTML !== nw.innerHTML) ow.innerHTML = nw.innerHTML;
+          const om = el.querySelector(".btn.main[data-native]"), nm = n.querySelector(".btn.main[data-native]"); if (om && nm) om.setAttribute("aria-label", nm.getAttribute("aria-label"));
         } else { const n = html(h); n.dataset.h = h; el ? el.replaceWith(n) : null; el = n; }
       }
       want.push(el);
