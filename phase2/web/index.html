@@ -463,11 +463,11 @@ $("f").addEventListener("submit", e => e.preventDefault());
 const closeMenus = except => { let closed = false; for (const m of document.querySelectorAll("#list .menu:not([hidden])")) if (m !== except) {
   m.hidden = true; m.previousElementSibling?.setAttribute("aria-expanded", "false"); closed = true; }
   if (closed) setTimeout(rerenderKept); };
-// render() keeps a row that has focus or an open menu and only refreshes its numbers, so a
+// render() keeps a row that has an open menu (or focus) and only refreshes its numbers, so a
 // late change (the live XPilot JS version) can leave its labels stale. Re-render once the
-// menu closes or focus leaves the row; the click/keypress that closed it has finished by then.
+// menu closes, after the click/keypress that closed it has finished. A row that only had
+// focus is refreshed by the next periodic render (not on focusout, which fires on mousedown).
 const rerenderKept = () => { if (known.length) render(); };
-$("list").addEventListener("focusout", () => setTimeout(rerenderKept));
 // ---- Direct connect: type host[:port] (or paste an xpilot-edge URL) -> XPilot JS with direct=1 (never this site's UDP relay for unlisted hosts) ----
 {
   const tog = $("dctog"), form = $("dcform"), inp = $("dchost"), note = $("dcnote"), hint = note.innerHTML;
@@ -490,7 +490,7 @@ $("list").addEventListener("click", e => {
   const t = e.target.closest(".tog");
   const nat = e.target.closest("a[data-native]");
   if (nat) { nick(); return; }   // href is already the shareable /join?host=&port=; persist the typed name first
-  if (t) { const m = t.nextElementSibling; closeMenus(m); m.hidden = !m.hidden; t.setAttribute("aria-expanded", String(!m.hidden)); if (!m.hidden && e.detail === 0) m.querySelector(".mi").focus(); return; }
+  if (t) { const m = t.nextElementSibling; closeMenus(m); m.hidden = !m.hidden; t.setAttribute("aria-expanded", String(!m.hidden)); if (m.hidden) setTimeout(rerenderKept); if (!m.hidden && e.detail === 0) m.querySelector(".mi").focus(); return; }
   const b = e.target.closest("button[data-join]"); if (b && !b.disabled) { closeMenus(); join(b.dataset.join, b.dataset.client); }
 });
 document.addEventListener("click", e => { if (!e.target.closest(".jb")) closeMenus(); });
