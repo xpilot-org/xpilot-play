@@ -318,7 +318,7 @@ function row(s) {   // fixed two-line row: name / host · version · players (so
   const who = s.players.join(", "), eff = s.rtt != null && relayRtt != null ? s.rtt + relayRtt : null;
   const ping = eff != null ? `${eff} ms` : "–", pingTip = eff != null ? `Estimated round trip for you: ~${relayRtt} ms browser↔relay + ${s.rtt} ms relay↔server (your game traffic goes through our relay)` : "Measuring your round trip to the relay…";
   const web = NATIVE.test(s.version || ""), webHref = joinWebHref(s);
-  const webItem = web ? `<a class="mi" role="menuitem" data-native="${esc(key)}" href="${webHref}" title="Plays in this tab at 60 fps (no Linux VM, loads instantly)">${ICON_WEB}${WEB}<small>TS/HTML5 (default)</small></a>` : "";
+  const webItem = web ? `<a class="mi" role="menuitem" data-native="${esc(key)}" href="${webHref}" title="Plays in this tab at 60 fps (no Linux VM, loads instantly)">${ICON_WEB}<span class="wl">${WEB}</span><small>TS/HTML5 (default)</small></a>` : "";
   const menu = (cls.length > 1 || web) && !busy ? `<button class="btn tog" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Other clients for ${esc(s.map)}" title="Join with another client">▾</button>
     <div class="menu" role="menu" hidden>${webItem}${cls.map(c => `<button class="mi" role="menuitem" data-join="${esc(key)}" data-client="${c}">${ICON_DESK}${CLIENTS[c]}<small>Linux/WASM</small></button>`).join("")}</div>` : "";
   const city = s.city ? `<div class="city">${esc(s.city)}</div>` : "";
@@ -356,9 +356,9 @@ function render() {
         if (live) {   // keep the focused / open row, just refresh its numbers
           const n = html(h); for (const c of [".pl", ".pg", ".host", ".city", ".ver"]) { const a = el.querySelector(c), b = n.querySelector(c); if (a && b) a.replaceWith(b); }
           // the XPilot JS label can change under an open menu (live /join/version.json): update it in place, keeping focus
-          // text nodes only (no innerHTML): elements under the pointer stay, so a click in progress is not dropped
-          const ow = el.querySelector(".mi[data-native]"), nw = n.querySelector(".mi[data-native]");
-          if (ow && nw && ow.childNodes.length === nw.childNodes.length) ow.childNodes.forEach((c, i) => { const d = nw.childNodes[i]; if (c.nodeType === 3 && d.nodeType === 3 && c.nodeValue !== d.nodeValue) c.nodeValue = d.nodeValue; });
+          // only the label span's text (no innerHTML): the menu item, icon and span stay, so a click in progress is not dropped
+          const ow = el.querySelector(".mi[data-native] .wl"), nw = n.querySelector(".mi[data-native] .wl");
+          if (ow && nw && ow.textContent !== nw.textContent) ow.textContent = nw.textContent;
           const om = el.querySelector(".btn.main[data-native]"), nm = n.querySelector(".btn.main[data-native]"); if (om && nm) om.setAttribute("aria-label", nm.getAttribute("aria-label"));
         } else { const n = html(h); n.dataset.h = h; el ? el.replaceWith(n) : null; el = n; }
       }
