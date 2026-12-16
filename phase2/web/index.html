@@ -205,9 +205,9 @@ html:not(.joining):not(.autostart) body:not(.ingame) #card{min-height:0}
 <div id="list" class="reserve" aria-busy="true"><p class="loadmsg">Loading the server list…</p></div>
 <script>(() => {   // returning visitor: show the list as it was last time right away (the fresh list then updates it in place)
   try {
-    if (document.documentElement.classList.contains("autostart")) return;
     const f = ({ classic: "classic", ng: "ng", tng: "ng", io: "io" })[(new URLSearchParams(location.search).get("f") || "").toLowerCase()];
-    if (f) { document.getElementById("list").dataset.rf = f; return; }
+    if (f) { document.getElementById("list").dataset.rf = f; return; }   // also when autostart later returns to the filtered list
+    if (document.documentElement.classList.contains("autostart")) return;
     const h = localStorage.getItem("xpilot.lobbyList"); if (!h || !h.includes('class="grp')) return;
     const L = document.getElementById("list"); L.innerHTML = h; L.classList.remove("reserve"); L.dataset.cached = "1";
   } catch {}
