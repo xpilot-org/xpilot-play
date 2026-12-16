@@ -166,6 +166,26 @@ html:not(.joining):not(.autostart) body:not(.ingame) #card{min-height:0}
 #ic button.x{border-color:transparent;color:#8e99ad;padding:2px 6px}#ic button.x:hover{background:#1a2030;color:#fff;border-color:transparent}
 #ic pre{margin:0;padding:10px 12px;overflow:auto;flex:1 1 auto;min-height:0;font:12px/1.5 "DejaVu Sans Mono",Menlo,Consolas,monospace;color:#cbd5e1;white-space:pre;tab-size:2;user-select:text;scrollbar-width:thin;scrollbar-color:#2a3242 #0b0d12}
 #ic .jk{color:#8fdcff}#ic .js{color:#a5d6a7}#ic .jn{color:#f0b66b}#ic .jl{color:#d49cff}
+/* Lobby loading: keep the panel at the size the loaded list will have, so nothing jumps when the servers arrive.
+   The min-heights follow the typical list height for the list width (rows wrap on narrow screens). */
+#list.reserve{min-height:616px;margin-top:6px}
+@container (max-width:1180px){#list.reserve{min-height:625px}}
+@container (max-width:800px){#list.reserve{min-height:690px}}
+@container (max-width:700px){#list.reserve{min-height:760px}}
+@container (max-width:640px){#list.reserve{min-height:900px}}
+@container (max-width:560px){#list.reserve{min-height:760px}}
+@container (max-width:450px){#list.reserve{min-height:3400px}}
+#list .loadmsg{margin:0;color:#a3afc2;font-size:13px}
+/* ?f= links show one group only: reserve that group's height instead */
+#list.reserve[data-rf=ng]{min-height:335px}
+#list.reserve[data-rf=classic]{min-height:227px}
+#list.reserve[data-rf=io]{min-height:74px}
+@container (max-width:1180px){#list.reserve[data-rf=io]{min-height:83px}}
+@container (max-width:800px){#list.reserve[data-rf=ng]{min-height:349px}#list.reserve[data-rf=classic]{min-height:273px}}
+@container (max-width:700px){#list.reserve[data-rf=ng]{min-height:382px}#list.reserve[data-rf=classic]{min-height:292px}#list.reserve[data-rf=io]{min-height:102px}}
+@container (max-width:640px){#list.reserve[data-rf=ng]{min-height:466px}#list.reserve[data-rf=classic]{min-height:344px}}
+@container (max-width:560px){#list.reserve[data-rf=ng]{min-height:382px}#list.reserve[data-rf=classic]{min-height:292px}}
+@container (max-width:450px){#list.reserve[data-rf=ng]{min-height:1800px}#list.reserve[data-rf=classic]{min-height:1400px}#list.reserve[data-rf=io]{min-height:181px}}
 </style></head>
 <body>
 <nav id="nav" aria-label="XPilot"><a class="back" href="https://www.xpilot.org/" title="Back to xpilot.org">← xpilot.org</a><button id="tab" aria-current="page">Servers</button>
@@ -181,8 +201,17 @@ html:not(.joining):not(.autostart) body:not(.ingame) #card{min-height:0}
 <button type="button" data-f="classic" role="tab" aria-selected="false">Classic</button>
 <button type="button" data-f="io" role="tab" aria-selected="false">xpilot.io</button>
 </div>
-<p id="listnote">Loading the server list…</p>
-<div id="list" hidden></div>
+<p id="listnote" hidden>Loading the server list…</p>
+<div id="list" class="reserve" aria-busy="true"><p class="loadmsg">Loading the server list…</p></div>
+<script>(() => {   // returning visitor: show the list as it was last time right away (the fresh list then updates it in place)
+  try {
+    const f = ({ classic: "classic", ng: "ng", tng: "ng", io: "io" })[(new URLSearchParams(location.search).get("f") || "").toLowerCase()];
+    if (f) { document.getElementById("list").dataset.rf = f; return; }   // also when autostart later returns to the filtered list
+    if (document.documentElement.classList.contains("autostart")) return;
+    const h = localStorage.getItem("xpilot.lobbyList"); if (!h || !h.includes('class="grp')) return;
+    const L = document.getElementById("list"); L.innerHTML = h; L.classList.remove("reserve"); L.dataset.cached = "1";
+  } catch {}
+})();</script>
 <div class="dc" id="dc"><button type="button" class="utog" id="dctog" aria-expanded="false" aria-controls="dcform" title="Join a server by address, even one that isn't listed">Direct connect ▾</button>
 <form id="dcform" hidden novalidate autocomplete="off"><input id="dchost" type="text" inputmode="url" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="host, host:port or wss://host:15347/xpilot" aria-label="Server address: host, host:port or [ipv6]:port" aria-describedby="dcnote">
 <button class="btn" type="submit">Connect</button>
@@ -334,11 +363,17 @@ function row(s) {   // fixed two-line row: name / host · version · players (so
     <span class="jb${busy ? " busy" : ""}">${web && !busy ? `<a class="btn main" data-native="${esc(key)}" href="${webHref}" aria-label="Join ${esc(s.map)} (${esc(s.host)}) with ${WEB}">Join</a>` : `<button class="btn main${busy ? " busy" : ""}" type="button" data-join="${esc(key)}" data-client="${cl}" aria-label="Join ${esc(s.map)} (${esc(s.host)}) with the ${CLIENTS[cl]} client">${busy ? "Joining…" : "Join"}</button>`}${menu}</span>`
     : `<span class="why">${esc(s.reason || "not compatible")}</span>`}</div>`;
 }
-const order = new Map();   // stable row order: a server keeps its place across refreshes; new ones go to the end of their group
+const order = new Map();
+// a list restored from the last visit keeps its row order when the fresh list arrives
+for (const el of document.querySelectorAll('#list[data-cached] .grp:not(.un) .row[data-key]')) if (!order.has(el.dataset.key)) order.set(el.dataset.key, order.size);
+// stable row order: a server keeps its place across refreshes; new ones go to the end of their group
 const html = h => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
+let listLoaded = false;   // /servers.json has been applied at least once
 function render() {
   const L = $("list");
-  if (!L.firstChild) L.innerHTML = FAMILIES.map(([f, name, vers]) => `<section class="grp" data-f="${f}" aria-label="${name} servers"><a class="gh" ${about(f, name)}><b>${name}</b><span>${vers}</span><span class="cnt"></span></a><div class="rows"></div></section>`).join("")
+  if (!listLoaded) return;   // tab clicks etc. while loading keep the loading message / cached rows
+  L.classList.remove("reserve"); L.removeAttribute("aria-busy");
+  if (!L.querySelector("section.grp")) L.innerHTML = FAMILIES.map(([f, name, vers]) => `<section class="grp" data-f="${f}" aria-label="${name} servers"><a class="gh" ${about(f, name)}><b>${name}</b><span>${vers}</span><span class="cnt"></span></a><div class="rows"></div></section>`).join("")
     + `<section class="grp ext" data-f="io" aria-label="xpilot.io"><a class="gh" ${about("io", "xpilot.io")}><b>xpilot.io</b><span>separate game</span></a>
       <div class="row"><div class="a">A separate remake written from scratch in Rust. Smooth 60&nbsp;Hz play and works on phones, but no power-ups or items, and it runs its own servers, so it can’t join the ones above.</div><span class="jb"><a class="btn main" href="https://xpilot.io/" target="_blank" rel="noopener">Open</a><a class="btn tog" href="https://xpilot.io/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true" title="Opens xpilot.io in a new tab">↗</a></span></div></section>`;
   for (const [f] of FAMILIES) {
@@ -404,6 +439,11 @@ $("tabs").addEventListener("click", e => {
   for (const t of $("tabs").querySelectorAll("button")) {
     const on = t === b; t.classList.toggle("on", on); t.setAttribute("aria-selected", on ? "true" : "false");
   }
+  if (!listLoaded) {   // still loading: only switch which cached groups show
+    for (const sec of $("list").querySelectorAll("section.grp[data-f]")) sec.hidden = filter !== "all" && filter !== sec.dataset.f;
+    const u = $("list").querySelector(".unr"); if (u) u.hidden = filter === "io";
+    return;
+  }
   render();
 });
 // Browser<->relay round trip: the relay (wisp gateway) runs behind the same Caddy on the same droplet as this page,
@@ -446,16 +486,24 @@ async function loadServers() {
     const rank = s => (s.compatible !== false ? 1e7 : 0) + (OWN.test(s.host) || OWN.test(s.join || "") || BETA.test(`${s.map} ${s.host} ${s.version}`) ? 1e6 : 0) + s.users * 1000 + s.bases;
     for (const s of [...servers].sort((a, b) => rank(b) - rank(a))) if (!order.has(keyOf(s))) order.set(keyOf(s), order.size);
     known = servers.sort((a, b) => order.get(keyOf(a)) - order.get(keyOf(b)));
-    if (!show) return;
+    listLoaded = true;
+    if (!show) return;   // hidden (autostart): keep the reservation until the list is actually rendered
+    $("list").classList.remove("reserve"); $("list").removeAttribute("aria-busy");
     render();
     $("list").hidden = false;
     $("listnote").hidden = !!servers.length;
     $("listnote").textContent = "No reachable servers right now. Try again in a minute.";
     refreshInfo();
-    m2.then(changed => { if (changed && !start.classList.contains("gone")) { render(); refreshInfo(); } });
+    // remember the rendered list (after the meta2 transports arrive) so the next visit can show it at once while loading
+    const remember = () => { if (filter !== "all" || !show || !$("list").querySelector("section.grp")) return; try {
+      const c = $("list").cloneNode(true);
+      for (const m of c.querySelectorAll(".menu:not([hidden])")) { m.hidden = true; m.previousElementSibling?.setAttribute("aria-expanded", "false"); }
+      const ub = c.querySelector("#unrbox"); if (ub && !ub.hidden) { ub.hidden = true; ub.querySelector(".rows").innerHTML = ""; const t = c.querySelector(".unr .utog"); t.textContent = t.textContent.replace(/^Hide/, "Show").replace(/\u25b4$/, "\u25be"); t.setAttribute("aria-expanded", "false"); }
+      localStorage.setItem("xpilot.lobbyList", c.innerHTML); } catch {} };
+    m2.then(changed => { if (changed && !start.classList.contains("gone")) { render(); refreshInfo(); } }).then(remember, remember);
   } catch (e) {
     if (!show) return;
-    if (!known.length) { $("list").hidden = true; $("listnote").hidden = false; }
+    if (!listLoaded && !$("list").dataset.cached) { $("list").hidden = true; $("list").classList.remove("reserve"); $("listnote").hidden = false; }
     $("listnote").textContent = "The server list is unavailable right now. Try again in a minute.";
   }
 }
