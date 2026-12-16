@@ -372,6 +372,7 @@ let listLoaded = false;   // /servers.json has been applied at least once
 function render() {
   const L = $("list");
   if (!listLoaded) return;   // tab clicks etc. while loading keep the loading message / cached rows
+  L.classList.remove("reserve"); L.removeAttribute("aria-busy");
   if (!L.querySelector("section.grp")) L.innerHTML = FAMILIES.map(([f, name, vers]) => `<section class="grp" data-f="${f}" aria-label="${name} servers"><a class="gh" ${about(f, name)}><b>${name}</b><span>${vers}</span><span class="cnt"></span></a><div class="rows"></div></section>`).join("")
     + `<section class="grp ext" data-f="io" aria-label="xpilot.io"><a class="gh" ${about("io", "xpilot.io")}><b>xpilot.io</b><span>separate game</span></a>
       <div class="row"><div class="a">A separate remake written from scratch in Rust. Smooth 60&nbsp;Hz play and works on phones, but no power-ups or items, and it runs its own servers, so it can’t join the ones above.</div><span class="jb"><a class="btn main" href="https://xpilot.io/" target="_blank" rel="noopener">Open</a><a class="btn tog" href="https://xpilot.io/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true" title="Opens xpilot.io in a new tab">↗</a></span></div></section>`;
@@ -486,8 +487,8 @@ async function loadServers() {
     for (const s of [...servers].sort((a, b) => rank(b) - rank(a))) if (!order.has(keyOf(s))) order.set(keyOf(s), order.size);
     known = servers.sort((a, b) => order.get(keyOf(a)) - order.get(keyOf(b)));
     listLoaded = true;
+    if (!show) return;   // hidden (autostart): keep the reservation until the list is actually rendered
     $("list").classList.remove("reserve"); $("list").removeAttribute("aria-busy");
-    if (!show) return;
     render();
     $("list").hidden = false;
     $("listnote").hidden = !!servers.length;
